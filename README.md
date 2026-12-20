@@ -72,7 +72,13 @@ spacing and component conventions.
 | `/dashboard/payments/[paymentId]` | CUSTOMER - own payment detail |
 | `/dashboard/profile` | Any signed-in user - own contact details and image |
 | `/operator`  | OPERATOR or ADMIN                   |
-| `/admin`     | ADMIN only - create OPERATOR users   |
+| `/admin`     | ADMIN only - platform overview and quick links |
+| `/admin/requests` | ADMIN - review, approve, reject and reassign pickup requests |
+| `/admin/requests/[requestId]` | ADMIN - request detail and assignment actions |
+| `/admin/categories` | ADMIN - waste category CRUD |
+| `/admin/operators` | ADMIN - operator accounts and assignments |
+| `/admin/areas` | ADMIN - service area CRUD |
+| `/admin/centers` | ADMIN - recycling center CRUD |
 
 ## Local ports
 

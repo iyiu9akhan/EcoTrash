@@ -86,7 +86,7 @@ export function RequestDetail({ requestId }: { requestId: string }) {
     <div>
       <Link
         href="/dashboard/requests"
-        className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
         Back to requests
@@ -136,7 +136,7 @@ export function RequestDetail({ requestId }: { requestId: string }) {
         </div>
       ) : null}
 
-      <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="grid gap-5">
           <Panel
             title="Materials"
@@ -371,3 +371,4 @@ export function RequestDetail({ requestId }: { requestId: string }) {
     </div>
   );
 }
+

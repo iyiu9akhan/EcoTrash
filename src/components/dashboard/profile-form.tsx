@@ -120,13 +120,13 @@ export function ProfileForm({ user }: { user: ApiUser }) {
         description="Your contact details and profile image. Role and account state stay server-managed."
       />
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <Panel
           title="Account identity"
           description="Name, email and role come from your sign-in account and EcoTrash profile."
         >
           <div className="flex items-center gap-4">
-            <Avatar className="size-14 border border-border">
+            <Avatar className="size-14 shrink-0 border border-border">
               {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
               <AvatarFallback>{initials(session?.user.name)}</AvatarFallback>
             </Avatar>
@@ -204,7 +204,11 @@ export function ProfileForm({ user }: { user: ApiUser }) {
               ) : null}
 
               <div className="flex justify-end">
-                <Button type="submit" disabled={form.formState.isSubmitting}>
+                <Button
+                  type="submit"
+                  className="w-full sm:w-auto"
+                  disabled={form.formState.isSubmitting}
+                >
                   {form.formState.isSubmitting ? 'Saving…' : 'Save changes'}
                 </Button>
               </div>
@@ -215,3 +219,4 @@ export function ProfileForm({ user }: { user: ApiUser }) {
     </div>
   );
 }
+

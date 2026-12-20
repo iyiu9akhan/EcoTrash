@@ -73,7 +73,7 @@ export default function SignInPage() {
 
       <div className="divider">or</div>
 
-      <button className="secondary" type="button" onClick={handleGoogleSignIn}>
+      <button className="secondary w-full" type="button" onClick={handleGoogleSignIn}>
         Continue with Google
       </button>
 

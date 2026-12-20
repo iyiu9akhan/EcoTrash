@@ -18,6 +18,8 @@ export const API_ROUTES = {
   collectionRequests: '/api/collection-requests',
   payments: '/api/payments',
   operators: '/api/admin/operators',
+  adminOverview: '/api/admin/overview',
+  adminCollectionRequests: '/api/admin/collection-requests',
   uploadSignature: '/api/uploads/signature',
   uploadComplete: '/api/uploads/complete',
 } as const;

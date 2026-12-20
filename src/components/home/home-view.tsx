@@ -95,30 +95,32 @@ function CoverageCard({ areas }: { areas: CatalogResource<ApiServiceArea[]> }) {
         </p>
         <CardTitle>Dhaka service areas</CardTitle>
       </CardHeader>
-      <CardContent className="relative grid gap-3">
+      <CardContent className="relative grid min-w-0 grid-cols-1 gap-3">
         {areas.isLoading ? (
           <div className="grid gap-2">
             <Skeleton className="h-14 w-full" />
             <Skeleton className="h-14 w-full" />
           </div>
         ) : areas.error ? (
-          <p className="rounded-xl border border-border/70 bg-background/70 p-3 text-sm text-muted-foreground">
+          <p className="min-w-0 rounded-xl border border-border/70 bg-background/70 p-3 text-sm text-muted-foreground">
             Coverage is temporarily unavailable. The rest of the site still works.
           </p>
         ) : areas.data && areas.data.length > 0 ? (
-          <ul className="grid gap-2">
+          <ul className="grid min-w-0 grid-cols-1 gap-2">
             {areas.data.map((area) => (
               <li
                 key={area.id}
-                className="flex items-start justify-between gap-3 rounded-xl border border-border/70 bg-background/70 p-3"
+                className="flex min-w-0 items-start justify-between gap-3 rounded-xl border border-border/70 bg-background/70 p-3"
               >
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold">{area.name}</span>
-                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                  <span className="mt-0.5 block break-words text-xs text-muted-foreground">
                     {area.description ?? 'Active pickup area'}
                   </span>
                 </span>
-                <Badge variant="secondary">{area.code}</Badge>
+                <Badge variant="secondary" className="shrink-0">
+                  {area.code}
+                </Badge>
               </li>
             ))}
           </ul>
@@ -129,8 +131,7 @@ function CoverageCard({ areas }: { areas: CatalogResource<ApiServiceArea[]> }) {
         )}
         <p className="text-xs text-muted-foreground">
           Read live from the service-area API - no local fixture list.
-        </p>
-      </CardContent>
+        </p>      </CardContent>
     </Card>
   );
 }
@@ -167,14 +168,14 @@ export function HomeView() {
             </Button>
           </div>
           <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin className="size-4 text-primary" aria-hidden="true" />
+            <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+              <MapPin className="size-4 shrink-0 text-primary" aria-hidden="true" />
               {areas.data && areas.data.length > 0
                 ? areas.data.map((area) => area.name).join(' · ')
                 : 'Dhaka, Bangladesh'}
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Clock className="size-4 text-primary" aria-hidden="true" />
+            <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+              <Clock className="size-4 shrink-0 text-primary" aria-hidden="true" />
               Times shown in Asia/Dhaka (UTC+06:00)
             </span>
           </div>

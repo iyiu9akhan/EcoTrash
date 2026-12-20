@@ -67,7 +67,7 @@ export function AccountMenu() {
 
   if (!session) {
     return (
-      <div className="flex items-center gap-1.5">
+      <div className="hidden items-center gap-1.5 sm:flex">
         <Button asChild variant="ghost" size="sm">
           <Link href="/sign-in">Login</Link>
         </Button>

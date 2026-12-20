@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Home, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { BrandMark } from '@/components/brand-mark';
 import { AccountMenu } from '@/components/layout/account-menu';
@@ -14,12 +14,15 @@ import {
   SheetDescription,
   SheetTitle,
 } from '@/components/ui/sheet';
-import { PRIMARY_NAV, pageTitleForPath, type NavItem } from '@/lib/navigation';
+import {
+  activeNavHref,
+  navGroupsForRole,
+  pageTitleForPath,
+  type NavItem,
+} from '@/lib/navigation';
+import { useCurrentUser } from '@/lib/use-current-user';
+import type { Role } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
-
-function isActiveRoute(pathname: string, href: string): boolean {
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
 
 interface SidebarLinkProps {
   item: NavItem;
@@ -38,7 +41,7 @@ function SidebarLink({ item, active, collapsed, onNavigate }: SidebarLinkProps) 
       {...(collapsed ? { title: item.label } : {})}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'group flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+        'group flex min-h-10 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
         active
           ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-sm'
           : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
@@ -55,13 +58,41 @@ function SidebarLink({ item, active, collapsed, onNavigate }: SidebarLinkProps) 
   );
 }
 
+function SidebarNavSkeleton({ collapsed }: { collapsed: boolean }) {
+  return (
+    <div role="status" aria-live="polite" className="space-y-2 py-1">
+      <span className="sr-only">Loading your workspace navigation…</span>
+      {[0, 1, 2, 3, 4].map((index) => (
+        <div
+          key={index}
+          aria-hidden="true"
+          className={cn(
+            'h-10 animate-pulse rounded-xl bg-sidebar-accent/45',
+            collapsed && 'mx-auto w-10',
+          )}
+        />
+      ))}
+    </div>
+  );
+}
+
 interface SidebarContentProps {
   pathname: string;
   collapsed: boolean;
+  role: Role | null | undefined;
+  isRoleLoading: boolean;
   onNavigate?: () => void;
 }
 
-function SidebarContent({ pathname, collapsed, onNavigate }: SidebarContentProps) {
+function SidebarContent({
+  pathname,
+  collapsed,
+  role,
+  isRoleLoading,
+  onNavigate,
+}: SidebarContentProps) {
+  const groups = navGroupsForRole(role);
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div
@@ -74,7 +105,7 @@ function SidebarContent({ pathname, collapsed, onNavigate }: SidebarContentProps
           href="/"
           {...(onNavigate ? { onClick: onNavigate } : {})}
           aria-label="EcoTrash home"
-          className="min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+          className="min-w-0 cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         >
           <BrandMark compact={collapsed} onDark />
         </Link>
@@ -90,36 +121,59 @@ function SidebarContent({ pathname, collapsed, onNavigate }: SidebarContentProps
         ) : null}
       </div>
 
-      <nav
-        aria-label="Dashboard"
-        className="flex-1 space-y-1 overflow-y-auto px-3 py-4"
-      >
-        <p
-          className={cn(
-            'mb-2 px-3 text-eyebrow font-semibold uppercase text-sidebar-foreground/45',
-            collapsed && 'sr-only',
-          )}
-        >
-          Workspace
-        </p>
-        {PRIMARY_NAV.map((item) => (
-          <SidebarLink
-            key={item.href}
-            item={item}
-            active={isActiveRoute(pathname, item.href)}
-            collapsed={collapsed}
-            {...(onNavigate ? { onNavigate } : {})}
-          />
-        ))}
+      <nav aria-label="Dashboard" className="flex-1 overflow-y-auto px-3 py-4">
+        {isRoleLoading ? (
+          <SidebarNavSkeleton collapsed={collapsed} />
+        ) : groups.length === 0 ? (
+          <div className={cn('px-3 py-1 text-sm text-sidebar-foreground/60', collapsed && 'sr-only')}>
+            <p>Sign in to see your workspace.</p>
+            <Link
+              href="/sign-in"
+              {...(onNavigate ? { onClick: onNavigate } : {})}
+              className="mt-2 inline-flex cursor-pointer font-medium text-sidebar-primary hover:underline"
+            >
+              Sign in
+            </Link>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {groups.map((group) => {
+              const active = activeNavHref(pathname, group.items);
+              return (
+                <div key={group.label}>
+                  <p
+                    className={cn(
+                      'mb-2 px-3 text-eyebrow font-semibold uppercase text-sidebar-foreground/45',
+                      collapsed && 'sr-only',
+                    )}
+                  >
+                    {group.label}
+                  </p>
+                  <div className="space-y-1">
+                    {group.items.map((item) => (
+                      <SidebarLink
+                        key={item.href}
+                        item={item}
+                        active={active === item.href}
+                        collapsed={collapsed}
+                        {...(onNavigate ? { onNavigate } : {})}
+                      />
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </nav>
 
-      <div className="border-t border-sidebar-border p-3">
+      <div className="border-t border-sidebar-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <Link
           href="/"
           {...(onNavigate ? { onClick: onNavigate } : {})}
           {...(collapsed ? { title: 'Public site' } : {})}
           className={cn(
-            'flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+            'flex min-h-10 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
             collapsed && 'justify-center px-2',
           )}
         >
@@ -141,8 +195,19 @@ function SidebarContent({ pathname, collapsed, onNavigate }: SidebarContentProps
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const { session, user, isLoading, error } = useCurrentUser();
+  // `useCurrentUser` flips its profile-loading flag inside an effect, so treat
+  // "session exists but the profile has not arrived yet" as loading too. This
+  // prevents a one-frame flash of the signed-out navigation.
+  const isRoleLoading =
+    isLoading || (Boolean(session?.user.id) && user === null && error === null);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Close the drawer on any route change, including back/forward navigation.
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
 
   function toggleSidebar(): void {
     setCollapsed((previous) => !previous);
@@ -150,18 +215,23 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <div className="flex min-h-dvh w-full bg-background">
+      <div className="flex min-h-dvh w-full overflow-x-clip bg-background">
         <aside
           className={cn(
-            'sticky top-0 hidden h-dvh shrink-0 border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200 lg:flex lg:flex-col',
+            'sticky top-0 hidden h-dvh shrink-0 overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200 lg:flex lg:flex-col',
             collapsed ? 'w-[4.75rem]' : 'w-[17.5rem]',
           )}
         >
-          <SidebarContent pathname={pathname} collapsed={collapsed} />
+          <SidebarContent
+            pathname={pathname}
+            collapsed={collapsed}
+            role={user?.role}
+            isRoleLoading={isRoleLoading}
+          />
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-border/80 bg-background/85 px-4 backdrop-blur-md sm:gap-3 sm:px-6 lg:px-8">
+          <header className="sticky top-0 z-50 flex min-h-16 min-w-0 items-center gap-2 border-b border-border/80 bg-background/85 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 backdrop-blur-md sm:gap-3 sm:px-6 lg:px-8">
             <Button
               variant="outline"
               size="icon"
@@ -199,8 +269,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             id="main"
             className="min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
           >
-            <div className="mx-auto w-full max-w-6xl">
-              <FadeIn key={pathname}>{children}</FadeIn>
+            <div className="mx-auto w-full min-w-0 max-w-6xl">
+              <FadeIn key={pathname} className="min-w-0">
+                {children}
+              </FadeIn>
             </div>
           </main>
         </div>
@@ -219,6 +291,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           <SidebarContent
             pathname={pathname}
             collapsed={false}
+            role={user?.role}
+            isRoleLoading={isRoleLoading}
             onNavigate={() => setMobileOpen(false)}
           />
         </SheetContent>

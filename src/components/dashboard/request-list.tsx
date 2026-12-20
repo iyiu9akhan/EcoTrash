@@ -4,6 +4,7 @@ import { ClipboardList, Plus, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { DashboardEmpty, DashboardError, DashboardLoading } from './feedback';
+import { MobileRecordCard, MobileRecordField, MobileRecordList } from './mobile-record-card';
 import { DashboardPageHeader } from './page-header';
 import { RequestStatusBadge } from './status-badge';
 import { Button } from '@/components/ui/button';
@@ -57,11 +58,11 @@ export function RequestList() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
           <label
             htmlFor="request-status-filter"
-            className="text-sm font-medium text-muted-foreground"
+            className="shrink-0 text-sm font-medium text-muted-foreground"
           >
             Status
           </label>
@@ -72,7 +73,7 @@ export function RequestList() {
               setStatus(event.target.value);
               setPage(1);
             }}
-            className="h-9 w-44"
+            className="h-9 w-full min-w-0 sm:w-44"
           >
             <option value="">All statuses</option>
             {REQUEST_STATUSES.map((value) => (
@@ -117,55 +118,92 @@ export function RequestList() {
           }
         />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border/70 bg-card">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Request</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Materials</TableHead>
-                <TableHead className="text-right">Estimate</TableHead>
-                <TableHead>Pickup</TableHead>
-                <TableHead>Submitted</TableHead>
-                <TableHead>
-                  <span className="sr-only">Actions</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {requests.map((request) => (
-                <TableRow key={request.id}>
-                  <TableCell className="font-medium">
-                    {request.requestNumber ?? request.id.slice(-8).toUpperCase()}
-                  </TableCell>
-                  <TableCell>
-                    <RequestStatusBadge status={request.status} />
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-muted-foreground">
-                    {request.items.length} item{request.items.length === 1 ? '' : 's'} ·{' '}
-                    {request.estimatedTotalWeightKg} kg
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-right font-medium tabular-nums">
-                    {formatBdt(request.estimatedTotal)}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-muted-foreground">
-                    {request.preferredDate
-                      ? formatDhakaDate(request.preferredDate)
-                      : 'Not set'}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-muted-foreground">
-                    {formatDhakaDate(request.createdAt)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button asChild variant="ghost" size="sm">
-                      <Link href={`/dashboard/requests/${request.id}`}>View</Link>
-                    </Button>
-                  </TableCell>
+        <>
+          <div className="hidden overflow-hidden rounded-2xl border border-border/70 bg-card md:block">
+            <Table className="min-w-[36rem] xl:min-w-[52rem]">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Request</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Materials</TableHead>
+                  <TableHead className="text-right">Estimate</TableHead>
+                  <TableHead>Pickup</TableHead>
+                  <TableHead className="hidden xl:table-cell">Submitted</TableHead>
+                  <TableHead>
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+              </TableHeader>
+              <TableBody>
+                {requests.map((request) => (
+                  <TableRow key={request.id}>
+                    <TableCell className="font-medium">
+                      {request.requestNumber ?? request.id.slice(-8).toUpperCase()}
+                    </TableCell>
+                    <TableCell>
+                      <RequestStatusBadge status={request.status} />
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-muted-foreground">
+                      {request.items.length} item{request.items.length === 1 ? '' : 's'} ·{' '}
+                      {request.estimatedTotalWeightKg} kg
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-right font-medium tabular-nums">
+                      {formatBdt(request.estimatedTotal)}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-muted-foreground">
+                      {request.preferredDate
+                        ? formatDhakaDate(request.preferredDate)
+                        : 'Not set'}
+                    </TableCell>
+                    <TableCell className="hidden whitespace-nowrap text-muted-foreground xl:table-cell">
+                      {formatDhakaDate(request.createdAt)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button asChild variant="ghost" size="sm">
+                        <Link href={`/dashboard/requests/${request.id}`}>View</Link>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          <MobileRecordList>
+            {requests.map((request) => (
+              <MobileRecordCard
+                key={request.id}
+                title={request.requestNumber ?? request.id.slice(-8).toUpperCase()}
+                subtitle={formatDhakaDate(request.createdAt)}
+                badge={<RequestStatusBadge status={request.status} />}
+                meta={
+                  <>
+                    <MobileRecordField label="Materials">
+                      {request.items.length} item{request.items.length === 1 ? '' : 's'} ·{' '}
+                      {request.estimatedTotalWeightKg} kg
+                    </MobileRecordField>
+                    <MobileRecordField label="Estimate">
+                      <span className="font-medium tabular-nums">
+                        {formatBdt(request.estimatedTotal)}
+                      </span>
+                    </MobileRecordField>
+                    <MobileRecordField label="Pickup">
+                      {request.preferredDate ? formatDhakaDate(request.preferredDate) : 'Not set'}
+                    </MobileRecordField>
+                    <MobileRecordField label="Submitted" className="col-span-2">
+                      {formatDhakaDate(request.createdAt)}
+                    </MobileRecordField>
+                  </>
+                }
+                actions={
+                  <Button asChild variant="outline" size="sm" className="w-full">
+                    <Link href={`/dashboard/requests/${request.id}`}>View request</Link>
+                  </Button>
+                }
+              />
+            ))}
+          </MobileRecordList>
+        </>
       )}
 
       {pagination && pagination.pages > 1 ? (
@@ -199,3 +237,4 @@ export function RequestList() {
     </div>
   );
 }
+

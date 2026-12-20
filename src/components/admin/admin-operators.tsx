@@ -1,0 +1,690 @@
+'use client';
+
+import { MoreHorizontal, Pencil, Plus, RefreshCw, UserRound } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
+import { DashboardEmpty, DashboardError, DashboardLoading } from '@/components/dashboard/feedback';
+import { ListFilters, ListSearchForm, ListToolbar } from '@/components/dashboard/list-toolbar';
+import { MobileRecordCard, MobileRecordField, MobileRecordList } from '@/components/dashboard/mobile-record-card';
+import { DashboardPageHeader } from '@/components/dashboard/page-header';
+import { ActiveBadge, ConfirmDialog, DetailField, PaginationBar } from './admin-shared';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  createOperatorAccount,
+  deactivateOperator,
+  listOperators,
+  listRecyclingCenters,
+  listServiceAreas,
+  updateOperator,
+} from '@/lib/admin';
+import { ApiError, type ApiUser } from '@/lib/api-client';
+import { useApiResource } from '@/lib/use-api-resource';
+
+const PAGE_SIZE = 10;
+
+type DialogMode = 'create' | 'edit' | 'view' | null;
+
+interface OperatorFormState {
+  name: string;
+  email: string;
+  password: string;
+  phone: string;
+  serviceAreaId: string;
+  recyclingCenterId: string;
+  isActive: boolean;
+}
+
+const EMPTY_FORM: OperatorFormState = {
+  name: '',
+  email: '',
+  password: '',
+  phone: '',
+  serviceAreaId: '',
+  recyclingCenterId: '',
+  isActive: true,
+};
+
+function operatorLabel(operator: ApiUser): string {
+  return operator.phone ?? `Operator #${operator.id.slice(-6).toUpperCase()}`;
+}
+
+export function AdminOperators() {
+  const [draftQuery, setDraftQuery] = useState('');
+  const [query, setQuery] = useState('');
+  const [activeFilter, setActiveFilter] = useState('');
+  const [sort, setSort] = useState('createdAt');
+  const [order, setOrder] = useState<'asc' | 'desc'>('desc');
+  const [page, setPage] = useState(1);
+
+  const [mode, setMode] = useState<DialogMode>(null);
+  const [selected, setSelected] = useState<ApiUser | null>(null);
+  const [form, setForm] = useState<OperatorFormState>(EMPTY_FORM);
+  const [isSaving, setIsSaving] = useState(false);
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [deactivateTarget, setDeactivateTarget] = useState<ApiUser | null>(null);
+
+  const resource = useApiResource(
+    (signal) =>
+      listOperators(
+        {
+          page,
+          limit: PAGE_SIZE,
+          ...(query ? { q: query } : {}),
+          ...(activeFilter ? { isActive: activeFilter === 'active' } : {}),
+          sort,
+          order,
+        },
+        signal,
+      ),
+    `admin-operators:${query}:${activeFilter}:${sort}:${order}:${page}`,
+  );
+  const areasResource = useApiResource(
+    (signal) => listServiceAreas({ limit: 100, sort: 'name', order: 'asc' }, signal),
+    'admin-operator-areas',
+  );
+  const centersResource = useApiResource(
+    (signal) => listRecyclingCenters({ limit: 100, sort: 'name', order: 'asc' }, signal),
+    'admin-operator-centers',
+  );
+
+  const operators = resource.data?.operators ?? [];
+  const areas = areasResource.data?.serviceAreas ?? [];
+  const centers = centersResource.data?.recyclingCenters ?? [];
+  const areaName = (id: string | null) =>
+    id ? (areas.find((area) => area.id === id)?.name ?? 'Assigned area') : 'No area';
+  const centerName = (id: string | null) =>
+    id ? (centers.find((center) => center.id === id)?.name ?? 'Assigned center') : 'No center';
+  const centerOptions = form.serviceAreaId
+    ? centers.filter((center) => center.serviceAreaId === form.serviceAreaId)
+    : centers;
+
+  function openCreate(): void {
+    setSelected(null);
+    setForm(EMPTY_FORM);
+    setMode('create');
+  }
+
+  function openView(operator: ApiUser): void {
+    setSelected(operator);
+    setMode('view');
+  }
+
+  function openEdit(operator: ApiUser): void {
+    setSelected(operator);
+    setForm({
+      name: '',
+      email: '',
+      password: '',
+      phone: operator.phone ?? '',
+      serviceAreaId: operator.serviceAreaId ?? '',
+      recyclingCenterId: operator.recyclingCenterId ?? '',
+      isActive: operator.isActive,
+    });
+    setMode('edit');
+  }
+
+  function applySearch(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    setQuery(draftQuery.trim());
+    setPage(1);
+  }
+
+  async function save(): Promise<void> {
+    setIsSaving(true);
+    try {
+      if (mode === 'create') {
+        if (!form.name.trim() || !form.email.trim() || form.password.length < 8) {
+          toast.error('Name, email and a password of at least 8 characters are required.');
+          return;
+        }
+        await createOperatorAccount({
+          name: form.name.trim(),
+          email: form.email.trim(),
+          password: form.password,
+          ...(form.phone.trim() ? { phone: form.phone.trim() } : {}),
+          ...(form.serviceAreaId ? { serviceAreaId: form.serviceAreaId } : {}),
+          ...(form.recyclingCenterId ? { recyclingCenterId: form.recyclingCenterId } : {}),
+        });
+        toast.success('Operator account created');
+      } else if (mode === 'edit' && selected) {
+        await updateOperator(selected.id, {
+          phone: form.phone.trim() ? form.phone.trim() : null,
+          serviceAreaId: form.serviceAreaId ? form.serviceAreaId : null,
+          recyclingCenterId: form.recyclingCenterId ? form.recyclingCenterId : null,
+          isActive: form.isActive,
+        });
+        toast.success('Operator updated');
+      }
+      setMode(null);
+      resource.reload();
+    } catch (cause) {
+      toast.error(cause instanceof ApiError ? cause.message : 'The operator could not be saved.');
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function activate(operator: ApiUser): Promise<void> {
+    setPendingId(operator.id);
+    try {
+      await updateOperator(operator.id, { isActive: true });
+      toast.success('Operator activated');
+      resource.reload();
+    } catch (cause) {
+      toast.error(cause instanceof ApiError ? cause.message : 'The operator could not be activated.');
+    } finally {
+      setPendingId(null);
+    }
+  }
+
+  async function confirmDeactivate(): Promise<void> {
+    if (!deactivateTarget) {
+      return;
+    }
+    setPendingId(deactivateTarget.id);
+    try {
+      await deactivateOperator(deactivateTarget.id);
+      toast.success('Operator deactivated');
+      setDeactivateTarget(null);
+      resource.reload();
+    } catch (cause) {
+      toast.error(
+        cause instanceof ApiError ? cause.message : 'The operator could not be deactivated.',
+      );
+    } finally {
+      setPendingId(null);
+    }
+  }
+
+  return (
+    <div>
+      <DashboardPageHeader
+        eyebrow="Admin"
+        title="Operators"
+        description="Create OPERATOR accounts and manage their service-area and recycling-center assignments. Accounts are deactivated, never deleted, so collection history stays intact."
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={resource.reload}
+              disabled={resource.isLoading}
+            >
+              <RefreshCw aria-hidden="true" />
+              Refresh
+            </Button>
+            <Button type="button" onClick={openCreate}>
+              <Plus aria-hidden="true" />
+              New operator
+            </Button>
+          </>
+        }
+      />
+
+      <ListToolbar>
+        <ListSearchForm
+          value={draftQuery}
+          onChange={setDraftQuery}
+          onSubmit={applySearch}
+          placeholder="Search by phone or auth user id"
+          ariaLabel="Search operators"
+        />
+        <ListFilters>
+          <Select
+            aria-label="Filter operators by state"
+            value={activeFilter}
+            onChange={(event) => {
+              setActiveFilter(event.target.value);
+              setPage(1);
+            }}
+            className="w-full sm:w-36"
+          >
+            <option value="">All states</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </Select>
+          <Select
+            aria-label="Sort operators"
+            value={sort}
+            onChange={(event) => {
+              setSort(event.target.value);
+              setPage(1);
+            }}
+            className="w-full sm:w-44"
+          >
+            <option value="createdAt">Sort: Created</option>
+            <option value="updatedAt">Sort: Updated</option>
+            <option value="isActive">Sort: Active state</option>
+            <option value="phone">Sort: Phone</option>
+          </Select>
+          <Select
+            aria-label="Sort direction"
+            value={order}
+            onChange={(event) => {
+              setOrder(event.target.value as 'asc' | 'desc');
+              setPage(1);
+            }}
+            className="w-full sm:w-32"
+          >
+            <option value="desc">Descending</option>
+            <option value="asc">Ascending</option>
+          </Select>
+        </ListFilters>
+      </ListToolbar>
+
+      {resource.isLoading ? (
+        <DashboardLoading label="Loading operators…" rows={4} />
+      ) : resource.error ? (
+        <DashboardError message={resource.error} onRetry={resource.reload} />
+      ) : operators.length === 0 ? (
+        <DashboardEmpty
+          icon={UserRound}
+          title="No operators match"
+          description="Create an operator account or clear the search and filters."
+        />
+      ) : (
+        <>
+          <div className="hidden overflow-hidden rounded-2xl border border-border/70 bg-card md:block">
+            <Table className="min-w-[38rem]">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Operator</TableHead>
+                  <TableHead>Service area</TableHead>
+                  <TableHead>Recycling center</TableHead>
+                  <TableHead>State</TableHead>
+                  <TableHead>
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {operators.map((operator) => (
+                  <TableRow key={operator.id}>
+                    <TableCell>
+                      <p className="font-medium">{operatorLabel(operator)}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Auth user
+                      </p>
+                      <p className="max-w-56 truncate text-xs text-muted-foreground" title={operator.authUserId}>
+                        {operator.authUserId}
+                      </p>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {areaName(operator.serviceAreaId)}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {centerName(operator.recyclingCenterId)}
+                    </TableCell>
+                    <TableCell>
+                      <ActiveBadge isActive={operator.isActive} />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Actions for ${operatorLabel(operator)}`}
+                          >
+                            <MoreHorizontal aria-hidden="true" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onSelect={() => openView(operator)}>
+                            View details
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => openEdit(operator)}>
+                            <Pencil aria-hidden="true" />
+                            Edit assignments
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          {operator.isActive ? (
+                            <DropdownMenuItem
+                              variant="destructive"
+                              onSelect={() => setDeactivateTarget(operator)}
+                            >
+                              Deactivate
+                            </DropdownMenuItem>
+                          ) : (
+                            <DropdownMenuItem
+                              onSelect={() => void activate(operator)}
+                              disabled={pendingId === operator.id}
+                            >
+                              Activate
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          <MobileRecordList>
+            {operators.map((operator) => (
+              <MobileRecordCard
+                key={operator.id}
+                title={operatorLabel(operator)}
+                subtitle={
+                  <span className="block truncate font-mono" title={operator.authUserId}>
+                    Auth user · {operator.authUserId}
+                  </span>
+                }
+                badge={<ActiveBadge isActive={operator.isActive} />}
+                meta={
+                  <>
+                    <MobileRecordField label="Service area">
+                      {areaName(operator.serviceAreaId)}
+                    </MobileRecordField>
+                    <MobileRecordField label="Recycling center">
+                      {centerName(operator.recyclingCenterId)}
+                    </MobileRecordField>
+                  </>
+                }
+                actions={
+                  <>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openView(operator)}
+                    >
+                      View
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openEdit(operator)}
+                    >
+                      <Pencil aria-hidden="true" />
+                      Edit
+                    </Button>
+                    {operator.isActive ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        onClick={() => setDeactivateTarget(operator)}
+                      >
+                        Deactivate
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => void activate(operator)}
+                        disabled={pendingId === operator.id}
+                      >
+                        Activate
+                      </Button>
+                    )}
+                  </>
+                }
+              />
+            ))}
+          </MobileRecordList>
+        </>
+      )}
+
+      <PaginationBar
+        pagination={resource.data?.pagination}
+        onPageChange={setPage}
+        label="operator"
+      />
+
+      <Dialog
+        open={mode !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setMode(null);
+          }
+        }}
+      >
+        <DialogContent className="max-h-[90dvh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {mode === 'create'
+                ? 'New operator account'
+                : mode === 'edit'
+                  ? 'Edit operator'
+                  : 'Operator details'}
+            </DialogTitle>
+            <DialogDescription>
+              Operators are always created with the OPERATOR role; there is no public role
+              selector. Assignments must keep the recycling center inside the service area.
+            </DialogDescription>
+          </DialogHeader>
+
+          {mode === 'view' && selected ? (
+            <div className="grid gap-4">
+              <dl className="grid gap-3 sm:grid-cols-2">
+                <DetailField label="Operator">{operatorLabel(selected)}</DetailField>
+                <DetailField label="State">
+                  <ActiveBadge isActive={selected.isActive} />
+                </DetailField>
+                <DetailField label="Phone">{selected.phone ?? 'Not set'}</DetailField>
+                <DetailField label="Auth user id">{selected.authUserId}</DetailField>
+                <DetailField label="Service area">
+                  {areaName(selected.serviceAreaId)}
+                </DetailField>
+                <DetailField label="Recycling center">
+                  {centerName(selected.recyclingCenterId)}
+                </DetailField>
+              </dl>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setMode(null)}>
+                  Close
+                </Button>
+                <Button type="button" onClick={() => openEdit(selected)}>
+                  <Pencil aria-hidden="true" />
+                  Edit assignments
+                </Button>
+              </DialogFooter>
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-4">
+                {mode === 'create' ? (
+                  <>
+                    <div className="grid gap-2">
+                      <label htmlFor="operator-name" className="text-sm font-medium">
+                        Full name
+                      </label>
+                      <Input
+                        id="operator-name"
+                        value={form.name}
+                        maxLength={120}
+                        onChange={(event) =>
+                          setForm((previous) => ({ ...previous, name: event.target.value }))
+                        }
+                      />
+                    </div>
+                    <div className="grid gap-2">
+                      <label htmlFor="operator-email" className="text-sm font-medium">
+                        Email
+                      </label>
+                      <Input
+                        id="operator-email"
+                        type="email"
+                        value={form.email}
+                        onChange={(event) =>
+                          setForm((previous) => ({ ...previous, email: event.target.value }))
+                        }
+                      />
+                    </div>
+                    <div className="grid gap-2">
+                      <label htmlFor="operator-password" className="text-sm font-medium">
+                        Temporary password
+                      </label>
+                      <Input
+                        id="operator-password"
+                        type="password"
+                        minLength={8}
+                        value={form.password}
+                        onChange={(event) =>
+                          setForm((previous) => ({ ...previous, password: event.target.value }))
+                        }
+                      />
+                    </div>
+                  </>
+                ) : null}
+
+                <div className="grid gap-2">
+                  <label htmlFor="operator-phone" className="text-sm font-medium">
+                    Phone
+                  </label>
+                  <Input
+                    id="operator-phone"
+                    value={form.phone}
+                    placeholder="+8801700000000"
+                    onChange={(event) =>
+                      setForm((previous) => ({ ...previous, phone: event.target.value }))
+                    }
+                  />
+                </div>
+
+                <div className="grid gap-2">
+                  <label htmlFor="operator-area" className="text-sm font-medium">
+                    Service area
+                  </label>
+                  <Select
+                    id="operator-area"
+                    value={form.serviceAreaId}
+                    onChange={(event) =>
+                      setForm((previous) => ({
+                        ...previous,
+                        serviceAreaId: event.target.value,
+                        recyclingCenterId: '',
+                      }))
+                    }
+                  >
+                    <option value="">No service area</option>
+                    {areas.map((area) => (
+                      <option key={area.id} value={area.id}>
+                        {area.name} ({area.code})
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+
+                <div className="grid gap-2">
+                  <label htmlFor="operator-center" className="text-sm font-medium">
+                    Recycling center
+                  </label>
+                  <Select
+                    id="operator-center"
+                    value={form.recyclingCenterId}
+                    onChange={(event) =>
+                      setForm((previous) => ({
+                        ...previous,
+                        recyclingCenterId: event.target.value,
+                      }))
+                    }
+                  >
+                    <option value="">No recycling center</option>
+                    {centerOptions.map((center) => (
+                      <option key={center.id} value={center.id}>
+                        {center.name} ({center.code})
+                      </option>
+                    ))}
+                  </Select>
+                  {form.serviceAreaId && centerOptions.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                      No recycling centers are registered in this service area yet.
+                    </p>
+                  ) : null}
+                </div>
+
+                {mode === 'edit' ? (
+                  <div className="grid gap-2">
+                    <label htmlFor="operator-active" className="text-sm font-medium">
+                      State
+                    </label>
+                    <Select
+                      id="operator-active"
+                      value={form.isActive ? 'active' : 'inactive'}
+                      onChange={(event) =>
+                        setForm((previous) => ({
+                          ...previous,
+                          isActive: event.target.value === 'active',
+                        }))
+                      }
+                    >
+                      <option value="active">Active</option>
+                      <option value="inactive">Inactive</option>
+                    </Select>
+                  </div>
+                ) : null}
+              </div>
+
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setMode(null)}
+                  disabled={isSaving}
+                >
+                  Cancel
+                </Button>
+                <Button type="button" onClick={() => void save()} disabled={isSaving}>
+                  {isSaving
+                    ? 'Saving…'
+                    : mode === 'create'
+                      ? 'Create operator'
+                      : 'Save changes'}
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        open={deactivateTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeactivateTarget(null);
+          }
+        }}
+        title="Deactivate this operator?"
+        description="The account keeps its history but can no longer sign in or be assigned to new requests. You can activate it again later."
+        confirmLabel="Deactivate operator"
+        onConfirm={() => void confirmDeactivate()}
+        isPending={pendingId === deactivateTarget?.id}
+      />
+    </div>
+  );
+}
+
+

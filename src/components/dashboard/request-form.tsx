@@ -219,7 +219,7 @@ export function RequestForm({ user }: { user: ApiUser }) {
 
   return (
     <Form {...form}>
-      <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <form
           id="pickup-request-form"
           onSubmit={form.handleSubmit(onSubmit)}
@@ -335,7 +335,9 @@ export function RequestForm({ user }: { user: ApiUser }) {
                         name={`items.${index}.wasteImagePublicId`}
                         render={() => (
                           <FormItem>
-                            <FormLabel>Waste photo (optional)</FormLabel>
+                            <FormLabel htmlFor={`waste-image-${index}`}>
+                              Waste photo (optional)
+                            </FormLabel>
                             <ImageUploadField
                               id={`waste-image-${index}`}
                               purpose="WASTE_ITEM_IMAGE"
@@ -508,7 +510,7 @@ export function RequestForm({ user }: { user: ApiUser }) {
           </section>
         </form>
 
-        <aside className="min-w-0 lg:sticky lg:top-20">
+        <aside className="min-w-0 xl:sticky xl:top-20">
           <div className="min-w-0 rounded-2xl border border-border/70 bg-card p-5">
             <p className="text-eyebrow font-semibold uppercase text-muted-foreground">
               Saved-price estimate
@@ -601,3 +603,4 @@ function SectionIntro({
     </div>
   );
 }
+

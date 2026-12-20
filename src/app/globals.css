@@ -197,6 +197,7 @@
 
   body {
     @apply min-h-dvh bg-background font-sans text-foreground antialiased;
+    overflow-wrap: break-word;
     background-image:
       radial-gradient(circle at 12% -8%, color-mix(in srgb, var(--secondary) 70%, transparent) 0, transparent 34rem),
       radial-gradient(circle at 92% 4%, color-mix(in srgb, var(--accent) 55%, transparent) 0, transparent 28rem);
@@ -245,7 +246,7 @@
   }
 
   .form input {
-    @apply h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground outline-none transition;
+    @apply h-10 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-sm text-foreground outline-none transition;
   }
 
   .form input:focus {
@@ -281,7 +282,7 @@
   }
 
   .error {
-    @apply text-sm font-semibold text-destructive;
+    @apply text-sm font-semibold break-words text-destructive;
   }
 
   .success {

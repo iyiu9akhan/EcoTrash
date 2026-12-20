@@ -1,6 +1,5 @@
 import {
   ClipboardList,
-  Home,
   LayoutDashboard,
   MapPinned,
   Recycle,
@@ -10,6 +9,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import type { Role } from './api-client';
 
 export interface NavItem {
   href: string;
@@ -18,7 +18,12 @@ export interface NavItem {
   icon: LucideIcon;
 }
 
-export const PRIMARY_NAV: readonly NavItem[] = [
+export interface NavGroup {
+  label: string;
+  items: readonly NavItem[];
+}
+
+const CUSTOMER_ITEMS: readonly NavItem[] = [
   {
     href: '/dashboard',
     label: 'Dashboard',
@@ -37,55 +42,143 @@ export const PRIMARY_NAV: readonly NavItem[] = [
     description: 'Payment history for your collections',
     icon: Wallet,
   },
+];
+
+const OPERATOR_ITEMS: readonly NavItem[] = [
+  {
+    href: '/operator',
+    label: 'Operator workspace',
+    description: 'Collections and processing queue',
+    icon: Recycle,
+  },
+];
+
+const ADMIN_ITEMS: readonly NavItem[] = [
+  {
+    href: '/admin',
+    label: 'Admin overview',
+    description: 'Platform metrics and quick links',
+    icon: ShieldCheck,
+  },
+  {
+    href: '/admin/requests',
+    label: 'Collection requests',
+    description: 'Review, approve, reject and reassign',
+    icon: ClipboardList,
+  },
+  {
+    href: '/admin/categories',
+    label: 'Waste categories',
+    description: 'Materials, images and BDT rates',
+    icon: Tags,
+  },
+  {
+    href: '/admin/operators',
+    label: 'Operators',
+    description: 'Operator accounts and assignments',
+    icon: UserRound,
+  },
+  {
+    href: '/admin/areas',
+    label: 'Service areas',
+    description: 'Dhaka pickup zones',
+    icon: MapPinned,
+  },
+  {
+    href: '/admin/centers',
+    label: 'Recycling centers',
+    description: 'Facilities and accepted materials',
+    icon: Recycle,
+  },
+];
+
+const PROFILE_ITEMS: readonly NavItem[] = [
   {
     href: '/dashboard/profile',
     label: 'Profile',
     description: 'Contact details and profile image',
     icon: UserRound,
   },
-  {
-    href: '/operator',
-    label: 'Operator',
-    description: 'Collections and processing queue',
-    icon: Recycle,
-  },
-  {
-    href: '/admin',
-    label: 'Admin',
-    description: 'Operators, catalogue and service areas',
-    icon: ShieldCheck,
-  },
-] as const;
+];
 
-export const CATALOGUE_NAV: readonly NavItem[] = [
-  {
-    href: '/dashboard',
-    label: 'Service areas',
-    description: 'Active Dhaka coverage',
-    icon: MapPinned,
-  },
-  {
-    href: '/dashboard',
-    label: 'Waste categories',
-    description: 'Accepted materials and rates',
-    icon: Tags,
-  },
-] as const;
+/** Every navigable item, used for page titles independent of the viewer role. */
+const ALL_NAV_ITEMS: readonly NavItem[] = [
+  ...CUSTOMER_ITEMS,
+  ...OPERATOR_ITEMS,
+  ...ADMIN_ITEMS,
+  ...PROFILE_ITEMS,
+];
 
-export const ACCOUNT_NAV: readonly NavItem[] = [
-  {
-    href: '/',
-    label: 'Home',
-    description: 'Public landing page',
-    icon: Home,
-  },
-  {
-    href: '/dashboard/profile',
-    label: 'Profile',
-    description: 'Account and contact details',
-    icon: UserRound,
-  },
-] as const;
+/**
+ * Strictly role-scoped sidebar groups. A CUSTOMER never sees operator or admin
+ * entries, an OPERATOR never sees admin or customer-only entries, and an ADMIN
+ * never sees customer-only or operator-only entries.
+ */
+export function navGroupsForRole(role: Role | null | undefined): readonly NavGroup[] {
+  switch (role) {
+    case 'CUSTOMER':
+      return [
+        { label: 'Workspace', items: CUSTOMER_ITEMS },
+        { label: 'Account', items: PROFILE_ITEMS },
+      ];
+    case 'OPERATOR':
+      return [
+        { label: 'Operator workspace', items: OPERATOR_ITEMS },
+        { label: 'Account', items: PROFILE_ITEMS },
+      ];
+    case 'ADMIN':
+      return [
+        { label: 'Admin workspace', items: ADMIN_ITEMS },
+        { label: 'Account', items: PROFILE_ITEMS },
+      ];
+    default:
+      return [];
+  }
+}
+
+export function navItemsForRole(role: Role | null | undefined): readonly NavItem[] {
+  return navGroupsForRole(role).flatMap((group) => group.items);
+}
+
+/** Root workspace links are exact-match only; nested links use a prefix match. */
+export function isRootNavHref(href: string): boolean {
+  return href === '/dashboard' || href === '/admin' || href === '/operator';
+}
+
+function normalizePathname(pathname: string): string {
+  const trimmed = pathname.replace(/\/+$/, '');
+  return trimmed === '' ? '/' : trimmed;
+}
+
+function matchesPath(normalizedPathname: string, href: string): boolean {
+  return isRootNavHref(href)
+    ? normalizedPathname === href
+    : normalizedPathname === href || normalizedPathname.startsWith(`${href}/`);
+}
+
+/**
+ * Returns the single most specific href for the current pathname. Exact
+ * matching for root routes stops `/dashboard` from staying active on
+ * `/dashboard/requests`; longest-prefix wins for nested routes.
+ */
+export function activeNavHref(
+  pathname: string,
+  items: readonly NavItem[],
+): string | null {
+  const normalized = normalizePathname(pathname);
+  let active: NavItem | null = null;
+
+  for (const item of items) {
+    if (!matchesPath(normalized, item.href)) {
+      continue;
+    }
+    if (active === null || item.href.length > active.href.length) {
+      active = item;
+    }
+  }
+
+  return active?.href ?? null;
+}
 
 export function pageTitleForPath(pathname: string): string {
   if (/^\/dashboard\/requests\/new\/?$/.test(pathname)) {
@@ -97,10 +190,35 @@ export function pageTitleForPath(pathname: string): string {
   if (/^\/dashboard\/payments\/[^/]+\/?$/.test(pathname)) {
     return 'Payment details';
   }
+  if (/^\/admin\/requests\/[^/]+\/?$/.test(pathname)) {
+    return 'Request review';
+  }
+  if (/^\/admin\/requests\/?$/.test(pathname)) {
+    return 'Collection requests';
+  }
+  if (/^\/admin\/categories\/?$/.test(pathname)) {
+    return 'Waste categories';
+  }
+  if (/^\/admin\/operators\/?$/.test(pathname)) {
+    return 'Operators';
+  }
+  if (/^\/admin\/areas\/?$/.test(pathname)) {
+    return 'Service areas';
+  }
+  if (/^\/admin\/centers\/?$/.test(pathname)) {
+    return 'Recycling centers';
+  }
+  if (/^\/admin\/?$/.test(pathname)) {
+    return 'Admin overview';
+  }
 
-  const match = [...PRIMARY_NAV]
+  const match = [...ALL_NAV_ITEMS]
     .sort((a, b) => b.href.length - a.href.length)
-    .find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+    .find(
+      (item) =>
+        pathname === item.href ||
+        (!isRootNavHref(item.href) && pathname.startsWith(`${item.href}/`)),
+    );
 
   return match?.label ?? 'EcoTrash';
 }

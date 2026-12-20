@@ -11,14 +11,14 @@ export function WorkspaceOverview({ user }: { user: ApiUser }) {
   const isAdmin = user.role === 'ADMIN';
 
   return (
-    <div>
+    <div className="min-w-0">
       <DashboardPageHeader
         eyebrow="Workspace"
         title={isAdmin ? 'Admin workspace' : 'Operator workspace'}
         description="Your role and account details, read from the EcoTrash server."
       />
 
-      <div className="grid items-start gap-5 md:grid-cols-2">
+      <div className="grid min-w-0 items-start gap-5 md:grid-cols-2">
         <Panel
           title="Operations"
           description={

@@ -33,7 +33,7 @@ export function PaymentDetail({ paymentId }: { paymentId: string }) {
     <div>
       <Link
         href="/dashboard/payments"
-        className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
         Back to payments
@@ -54,7 +54,7 @@ export function PaymentDetail({ paymentId }: { paymentId: string }) {
         ) : null}
       </div>
 
-      <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_21rem]">
         <Panel title="Payment record" description="Read directly from your EcoTrash account.">
           <dl className="grid gap-4 sm:grid-cols-2">
             <DetailRow label="Amount">{formatBdt(payment.amount)}</DetailRow>
@@ -108,3 +108,4 @@ export function PaymentDetail({ paymentId }: { paymentId: string }) {
     </div>
   );
 }
+

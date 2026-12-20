@@ -3,7 +3,10 @@ import { cn } from '@/lib/utils';
 
 function Table({ className, ...props }: ComponentProps<'table'>) {
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
+    <div
+      data-slot="table-container"
+      className="relative w-full min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]"
+    >
       <table
         data-slot="table"
         className={cn('w-full caption-bottom text-sm', className)}

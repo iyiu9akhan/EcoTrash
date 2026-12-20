@@ -41,7 +41,7 @@ export function SiteFooter() {
                 href={href}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/35 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-10 items-center rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/35 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {label}
               </a>
@@ -56,7 +56,7 @@ export function SiteFooter() {
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
+                  className="inline-flex min-h-8 items-center text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
                 >
                   {link.label}
                 </Link>
@@ -72,7 +72,7 @@ export function SiteFooter() {
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
+                  className="inline-flex min-h-8 items-center text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
                 >
                   {link.label}
                 </Link>
@@ -81,7 +81,7 @@ export function SiteFooter() {
             <li>
               <a
                 href="mailto:hello@ecotrash.example"
-                className="text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
+                className="inline-flex min-h-8 items-center text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
               >
                 Contact
               </a>

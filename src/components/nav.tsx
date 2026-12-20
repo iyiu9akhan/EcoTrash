@@ -2,11 +2,18 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Menu } from 'lucide-react';
 import { BrandMark } from '@/components/brand-mark';
 import { AccountMenu } from '@/components/layout/account-menu';
 import { Button } from '@/components/ui/button';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from '@/components/ui/sheet';
+import { authClient } from '@/lib/auth-client';
 import { cn } from '@/lib/utils';
 
 const PUBLIC_LINKS = [
@@ -23,15 +30,20 @@ function isActivePath(pathname: string, href: string): boolean {
 /** Public-facing header used outside the dashboard shell. */
 export function Nav() {
   const pathname = usePathname();
+  const { data: session } = authClient.useSession();
   const [isOpen, setIsOpen] = useState(false);
 
+  // A route change (including browser back/forward) always closes the sheet.
+  useEffect(() => {
+    setIsOpen(false);
+  }, [pathname]);
+
   return (
-    <header className="sticky top-0 z-50 border-b border-border/80 bg-background/85 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-border/80 bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
-          onClick={() => setIsOpen(false)}
-          className="min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="min-w-0 cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="EcoTrash home"
         >
           <BrandMark />
@@ -55,7 +67,7 @@ export function Nav() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <AccountMenu />
           <Button
             variant="ghost"
@@ -63,38 +75,66 @@ export function Nav() {
             className="md:hidden"
             aria-expanded={isOpen}
             aria-controls="public-mobile-nav"
-            aria-label={isOpen ? 'Close navigation' : 'Open navigation'}
-            onClick={() => setIsOpen((value) => !value)}
+            aria-haspopup="dialog"
+            aria-label="Open navigation"
+            onClick={() => setIsOpen(true)}
           >
-            {isOpen ? <X /> : <Menu />}
+            <Menu />
           </Button>
         </div>
       </div>
 
-      {isOpen ? (
-        <nav
+      <Sheet open={isOpen} onOpenChange={setIsOpen}>
+        <SheetContent
+          side="right"
           id="public-mobile-nav"
-          aria-label="Primary mobile"
-          className="border-t border-border/70 bg-background md:hidden"
+          className="w-[86%] max-w-sm pb-[max(1.25rem,env(safe-area-inset-bottom))]"
         >
-          <div className="mx-auto grid w-full max-w-6xl gap-1 px-4 py-3 sm:px-6">
-            {PUBLIC_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setIsOpen(false)}
-                aria-current={isActivePath(pathname, link.href) ? 'page' : undefined}
-                className={cn(
-                  'rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-muted',
-                  isActivePath(pathname, link.href) && 'bg-muted',
-                )}
-              >
-                {link.label}
-              </Link>
-            ))}
-          </div>
-        </nav>
-      ) : null}
+          <SheetTitle>Menu</SheetTitle>
+          <SheetDescription className="sr-only">
+            Public EcoTrash navigation
+          </SheetDescription>
+
+          <nav aria-label="Primary mobile" className="grid gap-1">
+            {PUBLIC_LINKS.map((link) => {
+              const active = isActivePath(pathname, link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setIsOpen(false)}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    active ? 'bg-muted text-foreground' : 'text-muted-foreground',
+                  )}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {!session ? (
+            <div className="mt-auto grid gap-2 border-t border-border/70 pt-4">
+              <Button asChild variant="outline" className="w-full">
+                <Link href="/sign-in" onClick={() => setIsOpen(false)}>
+                  Login
+                </Link>
+              </Button>
+              <Button asChild className="w-full">
+                <Link href="/sign-up" onClick={() => setIsOpen(false)}>
+                  Register
+                </Link>
+              </Button>
+            </div>
+          ) : (
+            <p className="mt-auto truncate border-t border-border/70 pt-4 text-xs text-muted-foreground">
+              Signed in as {session.user.email}
+            </p>
+          )}
+        </SheetContent>
+      </Sheet>
     </header>
   );
 }

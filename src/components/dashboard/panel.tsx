@@ -16,12 +16,14 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={cn('rounded-2xl border border-border/70 bg-card p-5', className)}>
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
+    <section className={cn('min-w-0 rounded-2xl border border-border/70 bg-card p-4 sm:p-5', className)}>
+      <div className="mb-4 flex min-w-0 flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
           <h3 className="text-base font-semibold">{title}</h3>
           {description ? (
-            <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+            <p className="mt-0.5 max-w-prose text-sm leading-relaxed text-muted-foreground">
+              {description}
+            </p>
           ) : null}
         </div>
         {action}
@@ -54,13 +56,17 @@ export function Metric({
   icon?: LucideIcon;
 }) {
   return (
-    <div className="rounded-2xl border border-border/70 bg-card p-5">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">{label}</p>
-        {Icon ? <Icon className="size-4 text-muted-foreground" aria-hidden="true" /> : null}
+    <div className="min-w-0 rounded-2xl border border-border/70 bg-card p-4 sm:p-5">
+      <div className="flex min-w-0 items-center justify-between gap-3">
+        <p className="min-w-0 text-sm text-muted-foreground">{label}</p>
+        {Icon ? <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
       </div>
-      <p className="mt-2 text-2xl font-semibold tabular-nums">{value}</p>
-      {detail ? <p className="mt-1 text-xs text-muted-foreground">{detail}</p> : null}
+      <p className="mt-2 min-w-0 text-xl font-semibold break-words tabular-nums sm:text-2xl">{value}</p>
+      {detail ? (
+        <p className="mt-1 min-w-0 text-xs leading-relaxed break-words text-muted-foreground">
+          {detail}
+        </p>
+      ) : null}
     </div>
   );
 }

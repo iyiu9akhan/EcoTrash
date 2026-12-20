@@ -26,7 +26,7 @@ export function CustomerOverview() {
   const recent = recentResource.data?.requests ?? [];
 
   return (
-    <div>
+    <div className="min-w-0">
       <DashboardPageHeader
         eyebrow="Overview"
         title="Your pickup overview"
@@ -44,7 +44,7 @@ export function CustomerOverview() {
       {summaryResource.error ? (
         <DashboardError message={summaryResource.error} onRetry={summaryResource.reload} />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {summary ? (
             <>
               <Metric
@@ -80,9 +80,9 @@ export function CustomerOverview() {
         </div>
       )}
 
-      <div className="mt-8 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <section aria-labelledby="recent-requests-heading">
-          <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="mt-8 grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
+        <section aria-labelledby="recent-requests-heading" className="min-w-0">
+          <div className="mb-3 flex min-w-0 items-center justify-between gap-3">
             <h3 id="recent-requests-heading" className="text-base font-semibold">
               Recent requests
             </h3>
@@ -119,12 +119,12 @@ export function CustomerOverview() {
               }
             />
           ) : (
-            <ul className="divide-y divide-border/70 overflow-hidden rounded-2xl border border-border/70 bg-card">
+            <ul className="min-w-0 divide-y divide-border/70 overflow-hidden rounded-2xl border border-border/70 bg-card">
               {recent.map((request) => (
-                <li key={request.id}>
+                <li key={request.id} className="min-w-0">
                   <Link
                     href={`/dashboard/requests/${request.id}`}
-                    className="flex cursor-pointer flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40"
+                    className="flex min-w-0 cursor-pointer flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">
@@ -135,7 +135,7 @@ export function CustomerOverview() {
                         {formatDhakaDate(request.createdAt)}
                       </p>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 flex-wrap items-center gap-3">
                       <span className="text-sm font-medium tabular-nums">
                         {formatBdt(request.estimatedTotal)}
                       </span>
@@ -152,7 +152,7 @@ export function CustomerOverview() {
           )}
         </section>
 
-        <aside className="rounded-2xl border border-border/70 bg-card p-5">
+        <aside className="min-w-0 rounded-2xl border border-border/70 bg-card p-5">
           <h3 className="text-base font-semibold">Quick actions</h3>
           <div className="mt-3 grid gap-2">
             <Button asChild variant="outline" className="justify-start">
@@ -182,3 +182,4 @@ export function CustomerOverview() {
     </div>
   );
 }
+
