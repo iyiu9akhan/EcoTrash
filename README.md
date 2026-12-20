@@ -19,6 +19,7 @@ Copy `.env.example` to `.env.local`:
 | Variable              | Required | Description                                  |
 | --------------------- | -------- | -------------------------------------------- |
 | `NEXT_PUBLIC_API_URL`  | yes      | Backend origin, `http://localhost:5000`       |
+| `NEXT_PUBLIC_APP_URL`  | yes      | Frontend origin, `http://localhost:3000`      |
 
 `NEXT_PUBLIC_*` values are shipped to the browser. Never put secrets or tokens
 there.
@@ -31,6 +32,17 @@ there.
 | `npm run build`     | Production build                             |
 | `npm start`         | Production server on port 3000               |
 | `npm run typecheck` | Strict TypeScript check without emitting     |
+| `npm run lint`      | ESLint (Next.js, React and hooks rules)       |
+| `npm run check`     | Typecheck, lint and production build         |
+
+## UI foundation
+
+Tailwind CSS v4 (Turbopack loader), ShadCN-style design tokens, Radix
+primitives, Sonner toasts, React Hook Form + Zod helpers and a responsive
+dashboard shell live under `src/components`. BDT currency and Asia/Dhaka date
+helpers are in `src/lib/format.ts`. See
+[`docs/design-system.md`](docs/design-system.md) for the palette, typography,
+spacing and component conventions.
 
 ## Auth flow
 

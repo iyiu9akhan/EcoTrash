@@ -2,6 +2,34 @@ import { env } from './env';
 
 export type Role = 'ADMIN' | 'OPERATOR' | 'CUSTOMER';
 
+/**
+ * Shared path contract with EcoTrash-Server. Keep these strings in one place
+ * so Phase 07 screens do not drift from the backend routes.
+ */
+export const API_ROUTES = {
+  me: '/api/me',
+  profile: '/api/profile',
+  categories: '/api/categories',
+  activeCategories: '/api/categories/active',
+  serviceAreas: '/api/service-areas',
+  activeServiceAreas: '/api/service-areas/active',
+  recyclingCenters: '/api/recycling-centers',
+  activeRecyclingCenters: '/api/recycling-centers/active',
+  operators: '/api/admin/operators',
+  uploadSignature: '/api/uploads/signature',
+  uploadComplete: '/api/uploads/complete',
+} as const;
+
+export interface ApiServiceArea {
+  id: string;
+  name: string;
+  code: string;
+  description: string | null;
+  isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface ApiUser {
   id: string;
   authUserId: string;
@@ -48,8 +76,13 @@ interface CachedToken {
   expiresAt: number;
 }
 
+interface TokenResult {
+  token: string | null;
+  error: ApiError | null;
+}
+
 let cachedToken: CachedToken | null = null;
-let pendingTokenRequest: Promise<string | null> | null = null;
+let pendingTokenRequest: Promise<TokenResult> | null = null;
 
 function readExpiry(token: string): number | null {
   const encodedPayload = token.split('.')[1];
@@ -67,7 +100,7 @@ function readExpiry(token: string): number | null {
   }
 }
 
-async function fetchAccessToken(): Promise<string | null> {
+async function fetchAccessToken(): Promise<TokenResult> {
   const response = await fetch(`${env.API_URL}/api/auth/token`, {
     method: 'GET',
     credentials: 'include',
@@ -75,12 +108,31 @@ async function fetchAccessToken(): Promise<string | null> {
   });
 
   if (!response.ok) {
-    return null;
+    const payload = (await response.json().catch(() => null)) as Partial<ApiErrorPayload> | null;
+
+    // A plain 401 means "no session": callers show the friendly sign-in copy.
+    if (response.status === 401) {
+      return { token: null, error: null };
+    }
+
+    // Other failures (5xx, misconfiguration, ...) carry useful detail; keep it
+    // instead of collapsing everything into a generic 401.
+    return {
+      token: null,
+      error: new ApiError(
+        response.status,
+        payload?.error?.code ?? 'TOKEN_REQUEST_FAILED',
+        payload?.error?.message ?? `Auth token request failed with status ${response.status}`,
+      ),
+    };
   }
 
-  const body = (await response.json()) as { token?: unknown };
-  if (typeof body.token !== 'string') {
-    return null;
+  const body = (await response.json().catch(() => null)) as { token?: unknown } | null;
+  if (typeof body?.token !== 'string') {
+    return {
+      token: null,
+      error: new ApiError(500, 'TOKEN_MISSING', 'The auth token response did not include a token'),
+    };
   }
 
   cachedToken = {
@@ -88,17 +140,12 @@ async function fetchAccessToken(): Promise<string | null> {
     expiresAt: readExpiry(body.token) ?? Date.now() + 60_000,
   };
 
-  return body.token;
+  return { token: body.token, error: null };
 }
 
-/**
- * Returns a short-lived JWT for API calls. The token is cached in memory
- * until shortly before expiry; the Better Auth session cookie is what
- * actually authorizes minting it.
- */
-export async function getAccessToken(): Promise<string | null> {
+async function resolveAccessToken(): Promise<TokenResult> {
   if (cachedToken && cachedToken.expiresAt - 30_000 > Date.now()) {
-    return cachedToken.value;
+    return { token: cachedToken.value, error: null };
   }
 
   pendingTokenRequest ??= fetchAccessToken().finally(() => {
@@ -108,30 +155,80 @@ export async function getAccessToken(): Promise<string | null> {
   return pendingTokenRequest;
 }
 
+/**
+ * Returns a short-lived JWT for API calls. The token is cached in memory
+ * until shortly before expiry; the Better Auth session cookie is what
+ * actually authorizes minting it.
+ */
+export async function getAccessToken(): Promise<string | null> {
+  return (await resolveAccessToken()).token;
+}
+
 export function clearAccessToken(): void {
   cachedToken = null;
   pendingTokenRequest = null;
 }
 
-/** Typed fetch wrapper that attaches `Authorization: Bearer <token>`. */
-export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = await getAccessToken();
-  if (!token) {
-    throw new ApiError(401, 'UNAUTHENTICATED', 'Sign in to continue');
-  }
-
+function buildHeaders(init: RequestInit, token: string): Headers {
   const headers = new Headers(init.headers);
   headers.set('Authorization', `Bearer ${token}`);
-  if (init.body !== undefined && !headers.has('Content-Type')) {
+
+  const isFormData = typeof FormData !== 'undefined' && init.body instanceof FormData;
+  if (init.body !== undefined && init.body !== null && !isFormData && !headers.has('Content-Type')) {
+    // FormData must keep the browser-generated multipart boundary.
     headers.set('Content-Type', 'application/json');
   }
 
-  const response = await fetch(`${env.API_URL}${path}`, {
+  return headers;
+}
+
+/** A retry can only replay bodies that are not single-use streams. */
+function isReplayableBody(body: RequestInit['body']): boolean {
+  if (body === undefined || body === null || typeof body === 'string') {
+    return true;
+  }
+  if (typeof FormData !== 'undefined' && body instanceof FormData) {
+    return true;
+  }
+  if (typeof URLSearchParams !== 'undefined' && body instanceof URLSearchParams) {
+    return true;
+  }
+  if (typeof Blob !== 'undefined' && body instanceof Blob) {
+    return true;
+  }
+  return body instanceof ArrayBuffer || ArrayBuffer.isView(body);
+}
+
+function sendRequest(path: string, init: RequestInit, token: string): Promise<Response> {
+  return fetch(`${env.API_URL}${path}`, {
     ...init,
-    headers,
+    headers: buildHeaders(init, token),
     credentials: 'include',
     cache: 'no-store',
   });
+}
+
+/** Typed fetch wrapper that attaches `Authorization: Bearer <token>`. */
+export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const initial = await resolveAccessToken();
+  if (!initial.token) {
+    throw initial.error ?? new ApiError(401, 'UNAUTHENTICATED', 'Sign in to continue');
+  }
+
+  let response = await sendRequest(path, init, initial.token);
+
+  if (response.status === 401 && isReplayableBody(init.body)) {
+    // The cached JWT may be revoked or expire early. Drop it once, mint a
+    // single fresh token and retry exactly once - never in a loop.
+    clearAccessToken();
+    const refreshed = await resolveAccessToken();
+
+    if (!refreshed.token) {
+      throw refreshed.error ?? new ApiError(401, 'UNAUTHENTICATED', 'Sign in to continue');
+    }
+
+    response = await sendRequest(path, init, refreshed.token);
+  }
 
   const body: unknown = await response.json().catch(() => null);
 
@@ -149,11 +246,11 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 }
 
 export function getCurrentUser(): Promise<{ user: ApiUser }> {
-  return apiFetch<{ user: ApiUser }>('/api/me');
+  return apiFetch<{ user: ApiUser }>(API_ROUTES.me);
 }
 
 export function createOperator(input: CreateOperatorInput): Promise<{ user: ApiUser }> {
-  return apiFetch<{ user: ApiUser }>('/api/admin/operators', {
+  return apiFetch<{ user: ApiUser }>(API_ROUTES.operators, {
     method: 'POST',
     body: JSON.stringify(input),
   });

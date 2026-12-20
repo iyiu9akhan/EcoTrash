@@ -1,19 +1,52 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
+import { Montserrat, Quicksand } from 'next/font/google';
 import type { ReactNode } from 'react';
-import { Nav } from '@/components/nav';
+import { AppShell } from '@/components/layout/app-shell';
+import { Providers } from '@/components/providers';
 import './globals.css';
 
+// Quicksand is the primary display/heading face; Montserrat carries body and
+// interface copy. Both expose CSS variables consumed by the Tailwind theme.
+const quicksand = Quicksand({
+  subsets: ['latin'],
+  variable: '--font-quicksand',
+  display: 'swap',
+});
+
+const montserrat = Montserrat({
+  subsets: ['latin'],
+  variable: '--font-montserrat',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
-  title: 'EcoTrash',
-  description: 'Waste collection and recycling management',
+  title: {
+    default: 'EcoTrash · Waste to worth',
+    template: '%s · EcoTrash',
+  },
+  description:
+    'Waste collection, recycling and service-area management for cleaner neighbourhoods in Bangladesh.',
+  applicationName: 'EcoTrash',
+  keywords: ['waste collection', 'recycling', 'Bangladesh', 'Dhaka', 'EcoTrash'],
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  colorScheme: 'light',
+  themeColor: '#1f4d36',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en">
-      <body>
-        <Nav />
-        <main className="container">{children}</main>
+    <html lang="en" className={`${quicksand.variable} ${montserrat.variable} h-full`}>
+      <body className="min-h-dvh">
+        <a href="#main" className="skip-link">
+          Skip to content
+        </a>
+        <Providers>
+          <AppShell>{children}</AppShell>
+        </Providers>
       </body>
     </html>
   );

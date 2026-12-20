@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ApiError, getCurrentUser, type ApiUser } from './api-client';
+import { ApiError, clearAccessToken, getCurrentUser, type ApiUser } from './api-client';
 import { authClient } from './auth-client';
 
 /**
@@ -17,6 +17,9 @@ export function useCurrentUser() {
 
   useEffect(() => {
     if (!authUserId) {
+      // Signed out, expired session or a failed session check: never keep a
+      // JWT cached past the session it was minted for.
+      clearAccessToken();
       setUser(null);
       setError(null);
       return;
@@ -34,6 +37,9 @@ export function useCurrentUser() {
       })
       .catch((cause: unknown) => {
         if (!cancelled) {
+          if (cause instanceof ApiError && cause.status === 401) {
+            clearAccessToken();
+          }
           setError(
             cause instanceof ApiError ? cause.message : 'Failed to load the user profile',
           );
