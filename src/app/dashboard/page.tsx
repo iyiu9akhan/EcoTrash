@@ -1,24 +1,15 @@
 'use client';
 
+import { CustomerOverview } from '@/components/dashboard/customer-overview';
+import { WorkspaceOverview } from '@/components/dashboard/workspace-overview';
 import { RoleGuard } from '@/components/role-guard';
 import type { ApiUser } from '@/lib/api-client';
 
 function Dashboard({ user }: { user: ApiUser }) {
-  return (
-    <section className="card">
-      <h1>Dashboard</h1>
-      <dl className="details">
-        <dt>Role</dt>
-        <dd>{user.role}</dd>
-        <dt>Account</dt>
-        <dd>{user.isActive ? 'Active' : 'Disabled'}</dd>
-        <dt>Phone</dt>
-        <dd>{user.phone ?? 'Not set'}</dd>
-      </dl>
-      <p className="muted">
-        Role and account state are read from the server on every request.
-      </p>
-    </section>
+  return user.role === 'CUSTOMER' ? (
+    <CustomerOverview />
+  ) : (
+    <WorkspaceOverview user={user} />
   );
 }
 

@@ -1,4 +1,5 @@
 import {
+  ClipboardList,
   Home,
   LayoutDashboard,
   MapPinned,
@@ -6,6 +7,7 @@ import {
   ShieldCheck,
   Tags,
   UserRound,
+  Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -22,6 +24,24 @@ export const PRIMARY_NAV: readonly NavItem[] = [
     label: 'Dashboard',
     description: 'Requests, payments and account overview',
     icon: LayoutDashboard,
+  },
+  {
+    href: '/dashboard/requests',
+    label: 'My requests',
+    description: 'Pickup requests and their status',
+    icon: ClipboardList,
+  },
+  {
+    href: '/dashboard/payments',
+    label: 'Payments',
+    description: 'Payment history for your collections',
+    icon: Wallet,
+  },
+  {
+    href: '/dashboard/profile',
+    label: 'Profile',
+    description: 'Contact details and profile image',
+    icon: UserRound,
   },
   {
     href: '/operator',
@@ -60,7 +80,7 @@ export const ACCOUNT_NAV: readonly NavItem[] = [
     icon: Home,
   },
   {
-    href: '/dashboard',
+    href: '/dashboard/profile',
     label: 'Profile',
     description: 'Account and contact details',
     icon: UserRound,
@@ -68,6 +88,16 @@ export const ACCOUNT_NAV: readonly NavItem[] = [
 ] as const;
 
 export function pageTitleForPath(pathname: string): string {
+  if (/^\/dashboard\/requests\/new\/?$/.test(pathname)) {
+    return 'New pickup request';
+  }
+  if (/^\/dashboard\/requests\/[^/]+\/?$/.test(pathname)) {
+    return 'Request details';
+  }
+  if (/^\/dashboard\/payments\/[^/]+\/?$/.test(pathname)) {
+    return 'Payment details';
+  }
+
   const match = [...PRIMARY_NAV]
     .sort((a, b) => b.href.length - a.href.length)
     .find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));

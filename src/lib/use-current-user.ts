@@ -4,6 +4,15 @@ import { useEffect, useState } from 'react';
 import { ApiError, clearAccessToken, getCurrentUser, type ApiUser } from './api-client';
 import { authClient } from './auth-client';
 
+const USER_UPDATED_EVENT = 'ecotrash:user-updated';
+
+/** Tells every mounted useCurrentUser instance to refetch after a mutation. */
+export function notifyCurrentUserUpdated(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(USER_UPDATED_EVENT));
+  }
+}
+
 /**
  * Session + server-side profile. Role and active state come from the
  * API response, never from client-only state.
@@ -13,7 +22,17 @@ export function useCurrentUser() {
   const [user, setUser] = useState<ApiUser | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isProfileLoading, setIsProfileLoading] = useState(false);
+  const [revision, setRevision] = useState(0);
   const authUserId = session?.user.id;
+
+  useEffect(() => {
+    function handleUserUpdated(): void {
+      setRevision((value) => value + 1);
+    }
+
+    window.addEventListener(USER_UPDATED_EVENT, handleUserUpdated);
+    return () => window.removeEventListener(USER_UPDATED_EVENT, handleUserUpdated);
+  }, []);
 
   useEffect(() => {
     if (!authUserId) {
@@ -54,7 +73,7 @@ export function useCurrentUser() {
     return () => {
       cancelled = true;
     };
-  }, [authUserId]);
+  }, [authUserId, revision]);
 
   return {
     session,

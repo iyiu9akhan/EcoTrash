@@ -1,0 +1,110 @@
+'use client';
+
+import { ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
+import { DashboardError, DashboardLoading } from './feedback';
+import { DetailRow, Panel } from './panel';
+import { PaymentStatusBadge } from './status-badge';
+import { Button } from '@/components/ui/button';
+import { formatBdt, formatDhakaDateTime } from '@/lib/format';
+import { getPayment } from '@/lib/requests';
+import { useApiResource } from '@/lib/use-api-resource';
+
+export function PaymentDetail({ paymentId }: { paymentId: string }) {
+  const resource = useApiResource(
+    (signal) => getPayment(paymentId, signal),
+    `payment:${paymentId}`,
+  );
+  const payment = resource.data?.payment;
+
+  if (resource.isLoading && !payment) {
+    return <DashboardLoading label="Loading your payment…" rows={3} />;
+  }
+
+  if (resource.error) {
+    return <DashboardError message={resource.error} onRetry={resource.reload} />;
+  }
+
+  if (!payment) {
+    return <DashboardError message="This payment could not be found." />;
+  }
+
+  return (
+    <div>
+      <Link
+        href="/dashboard/payments"
+        className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        Back to payments
+      </Link>
+
+      <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-eyebrow font-semibold uppercase text-primary">Payment</p>
+          <h2 className="mt-1 text-h2 tabular-nums">{formatBdt(payment.amount)}</h2>
+          <div className="mt-3">
+            <PaymentStatusBadge status={payment.status} />
+          </div>
+        </div>
+        {payment.request ? (
+          <Button asChild variant="outline">
+            <Link href={`/dashboard/requests/${payment.request.id}`}>View request</Link>
+          </Button>
+        ) : null}
+      </div>
+
+      <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <Panel title="Payment record" description="Read directly from your EcoTrash account.">
+          <dl className="grid gap-4 sm:grid-cols-2">
+            <DetailRow label="Amount">{formatBdt(payment.amount)}</DetailRow>
+            <DetailRow label="Currency">{payment.currency}</DetailRow>
+            <DetailRow label="Status">{payment.status}</DetailRow>
+            <DetailRow label="Provider">{payment.provider ?? 'Not recorded'}</DetailRow>
+            <DetailRow label="Provider payment id">
+              {payment.providerPaymentId ?? 'Not recorded'}
+            </DetailRow>
+            <DetailRow label="Paid at">
+              {payment.paidAt ? formatDhakaDateTime(payment.paidAt) : 'Not paid yet'}
+            </DetailRow>
+            <DetailRow label="Created">{formatDhakaDateTime(payment.createdAt)}</DetailRow>
+            <DetailRow label="Last updated">
+              {formatDhakaDateTime(payment.updatedAt)}
+            </DetailRow>
+            {payment.failureReason ? (
+              <DetailRow label="Failure reason">{payment.failureReason}</DetailRow>
+            ) : null}
+          </dl>
+        </Panel>
+
+        <Panel title="Related request">
+          {payment.request ? (
+            <div className="grid gap-3 text-sm">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Request number
+                </p>
+                <Link
+                  href={`/dashboard/requests/${payment.request.id}`}
+                  className="mt-0.5 inline-flex cursor-pointer font-medium text-primary hover:underline"
+                >
+                  {payment.request.requestNumber ?? payment.request.id}
+                </Link>
+              </div>
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Request status
+                </p>
+                <p className="mt-0.5">{payment.request.status}</p>
+              </div>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              The related request is not available on this account.
+            </p>
+          )}
+        </Panel>
+      </div>
+    </div>
+  );
+}

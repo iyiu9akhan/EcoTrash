@@ -83,7 +83,7 @@ function SidebarContent({ pathname, collapsed, onNavigate }: SidebarContentProps
             type="button"
             onClick={onNavigate}
             aria-label="Close navigation"
-            className="ml-2 grid size-9 shrink-0 place-items-center rounded-lg text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+            className="ml-2 grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
@@ -150,7 +150,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <div className="flex min-h-dvh w-full overflow-x-hidden bg-background">
+      <div className="flex min-h-dvh w-full bg-background">
         <aside
           className={cn(
             'sticky top-0 hidden h-dvh shrink-0 border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200 lg:flex lg:flex-col',
@@ -197,7 +197,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
           <main
             id="main"
-            className="min-w-0 flex-1 overflow-x-hidden px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+            className="min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
           >
             <div className="mx-auto w-full max-w-6xl">
               <FadeIn key={pathname}>{children}</FadeIn>

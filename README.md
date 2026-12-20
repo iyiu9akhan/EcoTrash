@@ -65,6 +65,12 @@ spacing and component conventions.
 | `/sign-in`   | Public - email/password or Google    |
 | `/sign-up`   | Public - always creates a CUSTOMER   |
 | `/dashboard` | Any signed-in user                  |
+| `/dashboard/requests` | CUSTOMER - own pickup requests |
+| `/dashboard/requests/new` | CUSTOMER - multi-section request form |
+| `/dashboard/requests/[requestId]` | CUSTOMER - own request detail, timeline and cancellation |
+| `/dashboard/payments` | CUSTOMER - own payment history |
+| `/dashboard/payments/[paymentId]` | CUSTOMER - own payment detail |
+| `/dashboard/profile` | Any signed-in user - own contact details and image |
 | `/operator`  | OPERATOR or ADMIN                   |
 | `/admin`     | ADMIN only - create OPERATOR users   |
 

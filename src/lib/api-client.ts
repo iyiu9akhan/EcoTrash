@@ -15,6 +15,8 @@ export const API_ROUTES = {
   activeServiceAreas: '/api/service-areas/active',
   recyclingCenters: '/api/recycling-centers',
   activeRecyclingCenters: '/api/recycling-centers/active',
+  collectionRequests: '/api/collection-requests',
+  payments: '/api/payments',
   operators: '/api/admin/operators',
   uploadSignature: '/api/uploads/signature',
   uploadComplete: '/api/uploads/complete',
@@ -37,7 +39,15 @@ export interface ApiUser {
   phone: string | null;
   serviceAreaId: string | null;
   recyclingCenterId: string | null;
+  profileImage: string | null;
+  profileImagePublicId: string | null;
   isActive: boolean;
+}
+
+export interface UpdateProfileInput {
+  phone?: string | null;
+  profileImage?: string | null;
+  profileImagePublicId?: string | null;
 }
 
 export interface ApiErrorPayload {
@@ -247,6 +257,13 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 
 export function getCurrentUser(): Promise<{ user: ApiUser }> {
   return apiFetch<{ user: ApiUser }>(API_ROUTES.me);
+}
+
+export function updateProfile(input: UpdateProfileInput): Promise<{ user: ApiUser }> {
+  return apiFetch<{ user: ApiUser }>(API_ROUTES.me, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
 }
 
 export function createOperator(input: CreateOperatorInput): Promise<{ user: ApiUser }> {

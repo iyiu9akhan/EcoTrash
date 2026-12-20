@@ -34,6 +34,13 @@ const dhakaTimeFormatter = new Intl.DateTimeFormat('en-BD', {
   timeZoneName: 'short',
 });
 
+const dhakaDateInputFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: dhakaTimeZone,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
 /** Formats an amount as Bangladeshi Taka, e.g. `৳1,250`. */
 export function formatBdt(amount: number): string {
   if (!Number.isFinite(amount)) {
@@ -76,4 +83,32 @@ export function formatDhakaDateTime(value: Date | string | number): string {
 export function formatDhakaTime(value: Date | string | number): string {
   const date = toDate(value);
   return date ? dhakaTimeFormatter.format(date) : '—';
+}
+
+/**
+ * `YYYY-MM-DD` for a date input, resolved in Asia/Dhaka. Using the local
+ * calendar day keeps "today" correct even when the device clock is in
+ * another time zone.
+ */
+export function formatDhakaDateInput(value: Date | string | number): string {
+  const date = toDate(value);
+  if (!date) {
+    return '';
+  }
+
+  const parts = dhakaDateInputFormatter.formatToParts(date);
+  const part = (type: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((entry) => entry.type === type)?.value ?? '';
+
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
+/** Today's calendar date in Asia/Dhaka as `YYYY-MM-DD`. */
+export function todayInDhaka(): string {
+  return formatDhakaDateInput(new Date());
+}
+
+/** A `YYYY-MM-DD` date `days` from today, in Asia/Dhaka. */
+export function dhakaDateDaysFromNow(days: number): string {
+  return formatDhakaDateInput(new Date(Date.now() + days * 86_400_000));
 }

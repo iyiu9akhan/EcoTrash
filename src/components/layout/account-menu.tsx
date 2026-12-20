@@ -79,6 +79,7 @@ export function AccountMenu() {
   }
 
   const user = session.user;
+  const avatarUrl = profile?.profileImage ?? user.image;
 
   return (
     <DropdownMenu>
@@ -90,7 +91,7 @@ export function AccountMenu() {
           aria-label="Open account menu"
         >
           <Avatar className="size-9 border border-border">
-            {user.image ? <AvatarImage src={user.image} alt="" /> : null}
+            {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
             <AvatarFallback>{initials(user.name)}</AvatarFallback>
           </Avatar>
         </Button>
@@ -104,7 +105,7 @@ export function AccountMenu() {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href="/dashboard">
+          <Link href="/dashboard/profile">
             <UserRound />
             Profile
           </Link>

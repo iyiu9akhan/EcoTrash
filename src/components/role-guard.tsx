@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
 import type { ApiUser, Role } from '@/lib/api-client';
 import { useCurrentUser } from '@/lib/use-current-user';
 
@@ -25,26 +26,40 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
   }, [isLoading, session, router]);
 
   if (isLoading) {
-    return <p className="muted">Loading your account…</p>;
+    return (
+      <div role="status" aria-live="polite" className="grid gap-3">
+        <span className="sr-only">Loading your account…</span>
+        <Skeleton className="h-6 w-48" />
+        <Skeleton className="h-32 w-full rounded-2xl" />
+      </div>
+    );
   }
 
   if (!session) {
-    return <p className="muted">Redirecting to sign in…</p>;
+    return <p className="text-sm text-muted-foreground">Redirecting to sign in…</p>;
   }
 
   if (error) {
-    return <p className="error">{error}</p>;
+    return <p className="text-sm font-medium text-destructive">{error}</p>;
   }
 
   if (!user) {
-    return <p className="muted">Loading your profile…</p>;
+    return (
+      <div role="status" aria-live="polite" className="grid gap-3">
+        <span className="sr-only">Loading your profile…</span>
+        <Skeleton className="h-6 w-40" />
+        <Skeleton className="h-24 w-full rounded-2xl" />
+      </div>
+    );
   }
 
   if (!allowedRoles.includes(user.role)) {
     return (
-      <div className="card">
-        <h2>Access denied</h2>
-        <p>Your role ({user.role}) cannot view this page.</p>
+      <div className="rounded-2xl border border-border/70 bg-card p-6">
+        <h2 className="text-h3">Access denied</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Your role ({user.role}) cannot view this page.
+        </p>
       </div>
     );
   }
