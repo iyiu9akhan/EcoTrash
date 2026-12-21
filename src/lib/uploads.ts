@@ -4,7 +4,8 @@ export type ImageUploadPurpose =
   | 'WASTE_ITEM_IMAGE'
   | 'WASTE_CATEGORY_IMAGE'
   | 'CUSTOMER_PROFILE_IMAGE'
-  | 'OPERATOR_PROFILE_IMAGE';
+  | 'OPERATOR_PROFILE_IMAGE'
+  | 'COLLECTION_PROOF_IMAGE';
 
 export const IMAGE_UPLOAD_ACCEPT = 'image/jpeg,image/png,image/webp';
 
@@ -15,6 +16,7 @@ const MAX_BYTES: Record<ImageUploadPurpose, number> = {
   WASTE_CATEGORY_IMAGE: 5 * 1024 * 1024,
   CUSTOMER_PROFILE_IMAGE: 2 * 1024 * 1024,
   OPERATOR_PROFILE_IMAGE: 2 * 1024 * 1024,
+  COLLECTION_PROOF_IMAGE: 10 * 1024 * 1024,
 };
 
 const MAX_MB: Record<ImageUploadPurpose, number> = {
@@ -22,6 +24,7 @@ const MAX_MB: Record<ImageUploadPurpose, number> = {
   WASTE_CATEGORY_IMAGE: 5,
   CUSTOMER_PROFILE_IMAGE: 2,
   OPERATOR_PROFILE_IMAGE: 2,
+  COLLECTION_PROOF_IMAGE: 10,
 };
 
 interface UploadSignature {
@@ -60,6 +63,7 @@ export interface UploadedImage {
 export async function uploadImage(
   file: File,
   purpose: ImageUploadPurpose,
+  options: { targetId?: string } = {},
 ): Promise<UploadedImage> {
   if (!ALLOWED_MIME_TYPES.has(file.type)) {
     throw new Error('Choose a JPEG, PNG or WebP image.');
@@ -71,7 +75,12 @@ export async function uploadImage(
 
   const { upload } = await apiFetch<{ upload: UploadSignature }>(API_ROUTES.uploadSignature, {
     method: 'POST',
-    body: JSON.stringify({ purpose, mimeType: file.type, sizeBytes: file.size }),
+    body: JSON.stringify({
+      purpose,
+      mimeType: file.type,
+      sizeBytes: file.size,
+      ...(options.targetId ? { targetId: options.targetId } : {}),
+    }),
   });
 
   const body = new FormData();

@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, Plus, XCircle } from 'lucide-react';
+import { ArrowLeft, Plus, Wallet, XCircle } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -133,6 +133,23 @@ export function RequestDetail({ requestId }: { requestId: string }) {
           {request.cancellationReason ? (
             <p className="mt-0.5 text-muted-foreground">{request.cancellationReason}</p>
           ) : null}
+        </div>
+      ) : null}
+
+      {request.status === 'AWAITING_PAYMENT' ? (
+        <div className="mt-5 flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-warning/35 bg-warning/10 px-4 py-3">
+          <Wallet className="size-5 shrink-0 text-warning" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">Payment due</p>
+            <p className="text-xs text-muted-foreground">
+              Your collection was weighed and the final fee is{' '}
+              {formatBdt(request.finalAmount ?? request.estimatedTotal)}. Complete the payment to
+              close this request.
+            </p>
+          </div>
+          <Button asChild size="sm">
+            <Link href="/dashboard/payments">View payment options</Link>
+          </Button>
         </div>
       ) : null}
 

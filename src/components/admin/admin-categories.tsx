@@ -77,7 +77,7 @@ export function AdminCategories() {
   const [mode, setMode] = useState<DialogMode>(null);
   const [selected, setSelected] = useState<ApiWasteCategory | null>(null);
   const [form, setForm] = useState<CategoryFormState>(EMPTY_FORM);
-  const [image, setImage] = useState<UploadedImageValue | undefined>(undefined);
+  const [image, setImage] = useState<UploadedImageValue | null | undefined>(undefined);
   const [isSaving, setIsSaving] = useState(false);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ApiWasteCategory | null>(null);

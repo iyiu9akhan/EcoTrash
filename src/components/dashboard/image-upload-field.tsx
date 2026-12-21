@@ -14,8 +14,11 @@ export interface UploadedImageValue {
 interface ImageUploadFieldProps {
   id: string;
   purpose: ImageUploadPurpose;
-  value?: UploadedImageValue | undefined;
-  onChange: (value: UploadedImageValue | undefined) => void;
+  /** Collection request the uploaded asset belongs to, when the API needs it. */
+  targetId?: string;
+  value?: UploadedImageValue | null | undefined;
+  /** `null` means the image was explicitly removed, `undefined` means untouched. */
+  onChange: (value: UploadedImageValue | null | undefined) => void;
   disabled?: boolean;
   hint?: string;
 }
@@ -27,6 +30,7 @@ interface ImageUploadFieldProps {
 export function ImageUploadField({
   id,
   purpose,
+  targetId,
   value,
   onChange,
   disabled = false,
@@ -47,7 +51,11 @@ export function ImageUploadField({
     setError(null);
     setIsUploading(true);
     try {
-      const uploaded = await uploadImage(file, purpose);
+      const uploaded = await uploadImage(
+        file,
+        purpose,
+        targetId ? { targetId } : {},
+      );
       onChange({ publicId: uploaded.publicId, url: uploaded.secureUrl });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The image could not be uploaded.');
@@ -104,7 +112,7 @@ export function ImageUploadField({
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => onChange(undefined)}
+              onClick={() => onChange(null)}
               disabled={isBusy}
             >
               <Trash2 aria-hidden="true" />

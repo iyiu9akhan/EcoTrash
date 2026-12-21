@@ -20,6 +20,7 @@ import {
 import { formatBdt, formatDhakaDateTime } from '@/lib/format';
 import {
   PAYMENT_STATUSES,
+  listCollectionRequests,
   listPayments,
   paymentStatusLabel,
 } from '@/lib/requests';
@@ -35,9 +36,16 @@ export function PaymentList() {
       listPayments({ page, limit: PAGE_SIZE, ...(status ? { status } : {}) }, signal),
     `payments:${status}:${page}`,
   );
+  // Requests the operator has weighed and billed but that are not paid yet.
+  // This is what the "payment due" call to action on a request links to.
+  const dueResource = useApiResource(
+    (signal) => listCollectionRequests({ status: 'AWAITING_PAYMENT', limit: 5 }, signal),
+    'payments-due-requests',
+  );
 
   const payments = resource.data?.payments ?? [];
   const pagination = resource.data?.pagination;
+  const dueRequests = dueResource.data?.requests ?? [];
 
   return (
     <div>
@@ -46,6 +54,37 @@ export function PaymentList() {
         title="Payment history"
         description="Every payment recorded against your pickup requests, in BDT (৳)."
       />
+
+      {dueRequests.length > 0 ? (
+        <section
+          aria-labelledby="payment-due-heading"
+          className="mb-5 min-w-0 rounded-2xl border border-warning/35 bg-warning/10 p-4"
+        >
+          <h3 id="payment-due-heading" className="text-sm font-semibold">
+            Payment due
+          </h3>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            These collections have a final fee but no completed payment yet.
+          </p>
+          <ul className="mt-3 grid min-w-0 gap-2">
+            {dueRequests.map((due) => (
+              <li key={due.id} className="min-w-0">
+                <Link
+                  href={`/dashboard/requests/${due.id}`}
+                  className="flex min-w-0 cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl bg-card/80 px-3 py-2 transition-colors hover:bg-card"
+                >
+                  <span className="min-w-0 truncate text-sm font-medium">
+                    {due.requestNumber ?? due.id.slice(-8).toUpperCase()}
+                  </span>
+                  <span className="text-sm font-semibold tabular-nums">
+                    {formatBdt(due.finalAmount ?? due.estimatedTotal)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">

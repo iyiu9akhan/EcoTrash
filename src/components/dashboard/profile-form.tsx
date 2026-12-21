@@ -28,7 +28,7 @@ import {
   type UpdateProfileInput,
 } from '@/lib/api-client';
 import { authClient } from '@/lib/auth-client';
-import { notifyCurrentUserUpdated } from '@/lib/use-current-user';
+import { notifyCurrentUserUpdated, resolveAvatarUrl } from '@/lib/use-current-user';
 
 const profileSchema = z.object({
   phone: z
@@ -110,7 +110,9 @@ export function ProfileForm({ user }: { user: ApiUser }) {
     }
   }
 
-  const avatarUrl = image?.url ?? session?.user.image ?? undefined;
+  // Same precedence as the header/sidebar: saved custom image, then the
+  // Google/OAuth picture. `image` is the local (possibly unsaved) copy.
+  const avatarUrl = resolveAvatarUrl(image?.url, session?.user.image);
 
   return (
     <div>

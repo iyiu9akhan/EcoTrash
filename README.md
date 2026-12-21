@@ -71,7 +71,9 @@ spacing and component conventions.
 | `/dashboard/payments` | CUSTOMER - own payment history |
 | `/dashboard/payments/[paymentId]` | CUSTOMER - own payment detail |
 | `/dashboard/profile` | Any signed-in user - own contact details and image |
-| `/operator`  | OPERATOR or ADMIN                   |
+| `/operator`  | OPERATOR or ADMIN - queue KPIs and recent assignments |
+| `/operator/requests` | OPERATOR - assigned request queue (ADMIN can read) |
+| `/operator/requests/[requestId]` | OPERATOR - schedule confirmation and collection capture |
 | `/admin`     | ADMIN only - platform overview and quick links |
 | `/admin/requests` | ADMIN - review, approve, reject and reassign pickup requests |
 | `/admin/requests/[requestId]` | ADMIN - request detail and assignment actions |
@@ -79,6 +81,27 @@ spacing and component conventions.
 | `/admin/operators` | ADMIN - operator accounts and assignments |
 | `/admin/areas` | ADMIN - service area CRUD |
 | `/admin/centers` | ADMIN - recycling center CRUD |
+
+## Operator workspace
+
+`/operator` is the collection workspace for `OPERATOR` accounts (an `ADMIN`
+may read it). Its sidebar and section tabs are strictly role-scoped:
+**Overview** shows assigned KPIs and recent pickups, and **Assigned requests**
+lists only the requests assigned to the signed-in operator with filters,
+pagination, desktop tables and stacked mobile cards.
+
+On an assigned request detail the operator can:
+
+- confirm the pickup schedule with a Dhaka date and time (`APPROVED` →
+  `SCHEDULED`), and
+- capture the collection: one actual weight in kg per material, an optional
+  Cloudinary proof photo, notes and the server-recorded timestamp.
+
+Saved per-kg rates are read-only in the UI. The preview total is display only;
+the server multiplies actual kg by the saved snapshots, persists the final BDT
+fee and moves the request to `AWAITING_PAYMENT`. The customer request and
+payment screens then show the actual weights, proof, final fee and a payment
+call to action.
 
 ## Local ports
 

@@ -47,9 +47,15 @@ const CUSTOMER_ITEMS: readonly NavItem[] = [
 const OPERATOR_ITEMS: readonly NavItem[] = [
   {
     href: '/operator',
-    label: 'Operator workspace',
-    description: 'Collections and processing queue',
-    icon: Recycle,
+    label: 'Overview',
+    description: 'Queue KPIs and recent assigned pickups',
+    icon: LayoutDashboard,
+  },
+  {
+    href: '/operator/requests',
+    label: 'Assigned requests',
+    description: 'Schedule pickups and capture collections',
+    icon: ClipboardList,
   },
 ];
 
@@ -192,6 +198,15 @@ export function pageTitleForPath(pathname: string): string {
   }
   if (/^\/admin\/requests\/[^/]+\/?$/.test(pathname)) {
     return 'Request review';
+  }
+  if (/^\/operator\/requests\/[^/]+\/?$/.test(pathname)) {
+    return 'Assigned request';
+  }
+  if (/^\/operator\/requests\/?$/.test(pathname)) {
+    return 'Assigned requests';
+  }
+  if (/^\/operator\/?$/.test(pathname)) {
+    return 'Operator overview';
   }
   if (/^\/admin\/requests\/?$/.test(pathname)) {
     return 'Collection requests';

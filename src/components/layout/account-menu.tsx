@@ -45,7 +45,7 @@ function dashboardHrefForRole(role: Role | undefined): string {
 export function AccountMenu() {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
-  const { user: profile } = useCurrentUser();
+  const { user: profile, avatarUrl: resolvedAvatarUrl, isProfileHydrating } = useCurrentUser();
   const dashboardHref = dashboardHrefForRole(profile?.role);
 
   async function handleSignOut(): Promise<void> {
@@ -79,7 +79,10 @@ export function AccountMenu() {
   }
 
   const user = session.user;
-  const avatarUrl = profile?.profileImage ?? user.image;
+  // Wait for the backend profile before painting an avatar: rendering the
+  // OAuth picture first and swapping it for a saved custom image afterwards is
+  // the visible reload flicker. Custom image > Google picture > initials.
+  const avatarUrl = isProfileHydrating ? null : resolvedAvatarUrl;
 
   return (
     <DropdownMenu>

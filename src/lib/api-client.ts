@@ -16,6 +16,7 @@ export const API_ROUTES = {
   recyclingCenters: '/api/recycling-centers',
   activeRecyclingCenters: '/api/recycling-centers/active',
   collectionRequests: '/api/collection-requests',
+  operatorCollectionRequests: '/api/operator/collection-requests',
   payments: '/api/payments',
   operators: '/api/admin/operators',
   adminOverview: '/api/admin/overview',

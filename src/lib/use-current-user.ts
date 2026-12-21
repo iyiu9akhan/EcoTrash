@@ -14,6 +14,23 @@ export function notifyCurrentUserUpdated(): void {
 }
 
 /**
+ * Resolves the avatar shown across the header, sidebar and profile page.
+ * A custom uploaded profile image wins over the Google/OAuth picture on the
+ * auth session. Empty strings count as missing so a blank value never hides
+ * the next fallback.
+ */
+export function resolveAvatarUrl(
+  ...candidates: Array<string | null | undefined>
+): string | null {
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string' && candidate.trim() !== '') {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+/**
  * Session + server-side profile. Role and active state come from the
  * API response, never from client-only state.
  */
@@ -75,11 +92,25 @@ export function useCurrentUser() {
     };
   }, [authUserId, revision]);
 
+  // Never expose a profile loaded for a different auth identity (for example
+  // while switching accounts), even for the one render before the effect runs.
+  const currentUser = user !== null && user.authUserId === authUserId ? user : null;
+
+  // `isProfileLoading` flips inside an effect, so there is one render where the
+  // session exists but neither the fetch nor the loading flag has started yet.
+  // Treat that window as loading too, otherwise consumers paint the raw OAuth
+  // picture for a frame and then swap it for the saved profile image. This is
+  // only true before the first profile arrives: a later refetch keeps the
+  // current profile visible instead of blinking back to initials.
+  const isProfileHydrating = Boolean(authUserId) && currentUser === null && error === null;
+
   return {
     session,
-    user,
+    user: currentUser,
     error,
     sessionError,
-    isLoading: isSessionPending || isProfileLoading,
+    avatarUrl: resolveAvatarUrl(currentUser?.profileImage, session?.user.image),
+    isProfileHydrating,
+    isLoading: isSessionPending || isProfileLoading || isProfileHydrating,
   };
 }

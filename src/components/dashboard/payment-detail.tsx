@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { DashboardError, DashboardLoading } from './feedback';
 import { DetailRow, Panel } from './panel';
@@ -53,6 +53,21 @@ export function PaymentDetail({ paymentId }: { paymentId: string }) {
           </Button>
         ) : null}
       </div>
+
+      {payment.request?.status === 'AWAITING_PAYMENT' && payment.status !== 'PAID' ? (
+        <div className="mt-5 flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-warning/35 bg-warning/10 px-4 py-3">
+          <Wallet className="size-5 shrink-0 text-warning" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">Payment still due</p>
+            <p className="text-xs text-muted-foreground">
+              The collection is billed but this payment has not been completed.
+            </p>
+          </div>
+          <Button asChild size="sm" variant="outline">
+            <Link href={`/dashboard/requests/${payment.request.id}`}>View request &amp; fee</Link>
+          </Button>
+        </div>
+      ) : null}
 
       <div className="mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_21rem]">
         <Panel title="Payment record" description="Read directly from your EcoTrash account.">
