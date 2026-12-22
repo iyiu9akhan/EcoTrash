@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { isValidOptionalPhone } from './phone';
 
 /**
  * Shared client-side schemas. Limits mirror the EcoTrash-Server route schemas
@@ -8,6 +7,34 @@ import { isValidOptionalPhone } from './phone';
  */
 
 export const OBJECT_ID_PATTERN = /^[a-f\d]{24}$/i;
+
+/**
+ * Mirrors normalizeBangladeshPhone/isValidOptionalPhone from ./phone.
+ * Kept local so this module has no runtime relative imports: the node test
+ * runner loads it through type stripping, which does not resolve extensionless
+ * specifiers. tests/form-schemas.test.mjs asserts both copies agree.
+ */
+export function normalizePhoneInput(raw: string): string {
+  const stripped = raw.trim().replace(/[\s\-()]/g, '');
+  if (!stripped) {
+    return '';
+  }
+  if (/^01\d{9}$/.test(stripped)) {
+    return `+880${stripped.slice(1)}`;
+  }
+  if (/^8801\d{9}$/.test(stripped)) {
+    return `+${stripped}`;
+  }
+  return stripped;
+}
+
+export function isValidOptionalPhoneInput(raw: string): boolean {
+  const normalized = normalizePhoneInput(raw);
+  if (normalized === '') {
+    return true;
+  }
+  return /^\+?[1-9]\d{1,14}$/.test(normalized);
+}
 
 export const objectIdSchema = z
   .string()
@@ -81,7 +108,10 @@ export function createOperatorFormSchema(mode: OperatorFormMode) {
       phone: z
         .string()
         .max(20, 'Keep the phone number under 20 characters.')
-        .refine(isValidOptionalPhone, 'Enter a valid phone number in the 01XXXXXXXXX format.'),
+        .refine(
+          isValidOptionalPhoneInput,
+          'Enter a valid phone number in the 01XXXXXXXXX format.',
+        ),
       serviceAreaId: z.string(),
       recyclingCenterId: z.string(),
       isActive: z.boolean(),

@@ -786,8 +786,7 @@ export function OperatorRequestDetail({
             </label>
             <Select
               id="default-recycling-center"
-              value={defaultCenterId}
-              onChange={(event) => setDefaultCenterId(event.target.value)}
+              {...recyclingForm.register('recyclingCenterId')}
             >
               <option value="">Select an active recycling center</option>
               {activeCenters.map((center) => (
@@ -799,31 +798,26 @@ export function OperatorRequestDetail({
           </div>
 
           <div className="grid gap-4">
-            {request.items.map((item) => {
-              const row = recyclingRows[item.categoryId];
-              if (!row) {
+            {recyclingFields.map((field, index) => {
+              const item = request.items.find(
+                (entry) => entry.categoryId === field.categoryId,
+              );
+              if (!item) {
                 return null;
               }
+              const rowErrors = recyclingErrors.items?.[index];
+
               return (
                 <div
-                  key={item.categoryId}
+                  key={field.id}
                   className="grid gap-3 rounded-xl border border-border/70 p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-semibold">{item.categoryName}</p>
                     <Select
                       aria-label={`${item.categoryName} processing status`}
-                      value={row.processingStatus}
-                      onChange={(event) =>
-                        setRecyclingRows((prev) => ({
-                          ...prev,
-                          [item.categoryId]: {
-                            ...row,
-                            processingStatus: event.target.value as 'PENDING' | 'PROCESSED',
-                          },
-                        }))
-                      }
                       className="h-8 w-36"
+                      {...recyclingForm.register(`items.${index}.processingStatus`)}
                     >
                       <option value="PENDING">PENDING</option>
                       <option value="PROCESSED">PROCESSED</option>
@@ -844,14 +838,14 @@ export function OperatorRequestDetail({
                         inputMode="decimal"
                         min="0.001"
                         step="0.001"
-                        value={row.actualWeightKg}
-                        onChange={(event) =>
-                          setRecyclingRows((prev) => ({
-                            ...prev,
-                            [item.categoryId]: { ...row, actualWeightKg: event.target.value },
-                          }))
-                        }
+                        aria-invalid={rowErrors?.actualWeightKg ? true : undefined}
+                        {...recyclingForm.register(`items.${index}.actualWeightKg`)}
                       />
+                      {rowErrors?.actualWeightKg ? (
+                        <p className="text-xs text-destructive">
+                          {rowErrors.actualWeightKg.message}
+                        </p>
+                      ) : null}
                     </div>
                     <div className="grid gap-1">
                       <label
@@ -866,17 +860,14 @@ export function OperatorRequestDetail({
                         inputMode="decimal"
                         min="0"
                         step="0.001"
-                        value={row.recyclableWeightKg}
-                        onChange={(event) =>
-                          setRecyclingRows((prev) => ({
-                            ...prev,
-                            [item.categoryId]: {
-                              ...row,
-                              recyclableWeightKg: event.target.value,
-                            },
-                          }))
-                        }
+                        aria-invalid={rowErrors?.recyclableWeightKg ? true : undefined}
+                        {...recyclingForm.register(`items.${index}.recyclableWeightKg`)}
                       />
+                      {rowErrors?.recyclableWeightKg ? (
+                        <p className="text-xs text-destructive">
+                          {rowErrors.recyclableWeightKg.message}
+                        </p>
+                      ) : null}
                     </div>
                     <div className="grid gap-1">
                       <label
@@ -891,17 +882,14 @@ export function OperatorRequestDetail({
                         inputMode="decimal"
                         min="0"
                         step="0.001"
-                        value={row.nonRecyclableWeightKg}
-                        onChange={(event) =>
-                          setRecyclingRows((prev) => ({
-                            ...prev,
-                            [item.categoryId]: {
-                              ...row,
-                              nonRecyclableWeightKg: event.target.value,
-                            },
-                          }))
-                        }
+                        aria-invalid={rowErrors?.nonRecyclableWeightKg ? true : undefined}
+                        {...recyclingForm.register(`items.${index}.nonRecyclableWeightKg`)}
                       />
+                      {rowErrors?.nonRecyclableWeightKg ? (
+                        <p className="text-xs text-destructive">
+                          {rowErrors.nonRecyclableWeightKg.message}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
 
@@ -915,16 +903,7 @@ export function OperatorRequestDetail({
                       </label>
                       <Select
                         id={`rec-center-${item.categoryId}`}
-                        value={row.recyclingCenterId}
-                        onChange={(event) =>
-                          setRecyclingRows((prev) => ({
-                            ...prev,
-                            [item.categoryId]: {
-                              ...row,
-                              recyclingCenterId: event.target.value,
-                            },
-                          }))
-                        }
+                        {...recyclingForm.register(`items.${index}.recyclingCenterId`)}
                       >
                         <option value="">Use default / none</option>
                         {activeCenters.map((center) => (
@@ -945,16 +924,7 @@ export function OperatorRequestDetail({
                         id={`rec-notes-${item.categoryId}`}
                         maxLength={1000}
                         placeholder="Sorted, baled, contamination notes…"
-                        value={row.processingNotes}
-                        onChange={(event) =>
-                          setRecyclingRows((prev) => ({
-                            ...prev,
-                            [item.categoryId]: {
-                              ...row,
-                              processingNotes: event.target.value,
-                            },
-                          }))
-                        }
+                        {...recyclingForm.register(`items.${index}.processingNotes`)}
                       />
                     </div>
                   </div>
@@ -968,17 +938,17 @@ export function OperatorRequestDetail({
               type="button"
               variant="outline"
               onClick={() => setRecyclingOpen(false)}
-              disabled={isSavingRecycling}
+              disabled={recyclingForm.formState.isSubmitting}
             >
               Cancel
             </Button>
             <Button
               type="button"
-              onClick={() => void handleSaveRecycling()}
-              disabled={isSavingRecycling}
+              onClick={() => void recyclingForm.handleSubmit(saveRecycling)()}
+              disabled={recyclingForm.formState.isSubmitting}
             >
               <Recycle aria-hidden="true" />
-              {isSavingRecycling ? 'Saving…' : 'Save recycling records'}
+              {recyclingForm.formState.isSubmitting ? 'Saving…' : 'Save recycling records'}
             </Button>
           </DialogFooter>
         </DialogContent>

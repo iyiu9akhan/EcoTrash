@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { Loader2, Trash2, Upload } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { IMAGE_UPLOAD_ACCEPT, uploadImage, type ImageUploadPurpose } from '@/lib/uploads';
+import { IMAGE_UPLOAD_ACCEPT, uploadImage, validateImageFile, type ImageUploadPurpose } from '@/lib/uploads';
 
 export interface UploadedImageValue {
   publicId: string;
@@ -77,6 +77,13 @@ export function ImageUploadField({
     }
 
     setError(null);
+
+    try {
+      validateImageFile(file, purpose);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Choose a supported image.');
+      return;
+    }
 
     if (deferUpload) {
       if (draftUrlRef.current) {

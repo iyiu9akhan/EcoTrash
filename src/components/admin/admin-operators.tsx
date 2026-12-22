@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MoreHorizontal, Pencil, Plus, RefreshCw, UserRound } from 'lucide-react';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { DashboardEmpty, DashboardError, DashboardLoading } from '@/components/dashboard/feedback';
 import { ListFilters, ListSearchForm, ListToolbar } from '@/components/dashboard/list-toolbar';
@@ -121,8 +121,9 @@ export function AdminOperators() {
     id ? (areas.find((area) => area.id === id)?.name ?? 'Assigned area') : 'No area';
   const centerName = (id: string | null) =>
     id ? (centers.find((center) => center.id === id)?.name ?? 'Assigned center') : 'No center';
-  const centerOptions = form.watch('serviceAreaId')
-    ? centers.filter((center) => center.serviceAreaId === form.watch('serviceAreaId'))
+  const watchedServiceAreaId = useWatch({ control: form.control, name: 'serviceAreaId' });
+  const centerOptions = watchedServiceAreaId
+    ? centers.filter((center) => center.serviceAreaId === watchedServiceAreaId)
     : centers;
 
   function openCreate(): void {
@@ -602,7 +603,7 @@ export function AdminOperators() {
                       </option>
                     ))}
                   </Select>
-                  {form.watch('serviceAreaId') && centerOptions.length === 0 ? (
+                  {watchedServiceAreaId && centerOptions.length === 0 ? (
                     <p className="text-xs text-muted-foreground">
                       No recycling centers are registered in this service area yet.
                     </p>

@@ -1,31 +1,8 @@
 import { API_ROUTES, apiFetch } from './api-client';
+import { validateImageFile, type ImageUploadPurpose } from './upload-policy';
 
-export type ImageUploadPurpose =
-  | 'WASTE_ITEM_IMAGE'
-  | 'WASTE_CATEGORY_IMAGE'
-  | 'CUSTOMER_PROFILE_IMAGE'
-  | 'OPERATOR_PROFILE_IMAGE'
-  | 'COLLECTION_PROOF_IMAGE';
-
-export const IMAGE_UPLOAD_ACCEPT = 'image/jpeg,image/png,image/webp';
-
-const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-
-const MAX_BYTES: Record<ImageUploadPurpose, number> = {
-  WASTE_ITEM_IMAGE: 5 * 1024 * 1024,
-  WASTE_CATEGORY_IMAGE: 5 * 1024 * 1024,
-  CUSTOMER_PROFILE_IMAGE: 2 * 1024 * 1024,
-  OPERATOR_PROFILE_IMAGE: 2 * 1024 * 1024,
-  COLLECTION_PROOF_IMAGE: 10 * 1024 * 1024,
-};
-
-const MAX_MB: Record<ImageUploadPurpose, number> = {
-  WASTE_ITEM_IMAGE: 5,
-  WASTE_CATEGORY_IMAGE: 5,
-  CUSTOMER_PROFILE_IMAGE: 2,
-  OPERATOR_PROFILE_IMAGE: 2,
-  COLLECTION_PROOF_IMAGE: 10,
-};
+export { IMAGE_UPLOAD_ACCEPT, validateImageFile } from './upload-policy';
+export type { ImageUploadPurpose } from './upload-policy';
 
 interface UploadSignature {
   intentId: string;
@@ -65,13 +42,7 @@ export async function uploadImage(
   purpose: ImageUploadPurpose,
   options: { targetId?: string } = {},
 ): Promise<UploadedImage> {
-  if (!ALLOWED_MIME_TYPES.has(file.type)) {
-    throw new Error('Choose a JPEG, PNG or WebP image.');
-  }
-
-  if (file.size > MAX_BYTES[purpose]) {
-    throw new Error(`The image must be ${MAX_MB[purpose]} MB or smaller.`);
-  }
+  validateImageFile(file, purpose);
 
   const { upload } = await apiFetch<{ upload: UploadSignature }>(API_ROUTES.uploadSignature, {
     method: 'POST',

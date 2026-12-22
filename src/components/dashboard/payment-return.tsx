@@ -11,16 +11,17 @@ import { PaymentStatusBadge } from './status-badge';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api-client';
 import { formatBdt, formatDhakaDateTime } from '@/lib/format';
+import { parsePaymentReturnParams } from '@/lib/form-schemas';
 import { createSslcommerzSession, getPayment, type ApiPayment } from '@/lib/requests';
 import { useApiResource } from '@/lib/use-api-resource';
 
 export function PaymentReturnView() {
   const searchParams = useSearchParams();
-  const outcome = searchParams.get('outcome') ?? 'unknown';
-  const paymentId = searchParams.get('paymentId');
-  const requestId = searchParams.get('requestId');
-  const tranId = searchParams.get('tranId');
-  const reason = searchParams.get('reason');
+  // Query input is untrusted: malformed ids are dropped and gateway text is
+  // bounded before it can reach an API path or the screen.
+  const { outcome, paymentId, requestId, tranId, reason } = parsePaymentReturnParams((key) =>
+    searchParams.get(key),
+  );
 
   const [isRetrying, setIsRetrying] = useState(false);
 
