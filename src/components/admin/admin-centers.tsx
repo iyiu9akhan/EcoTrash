@@ -271,7 +271,10 @@ export function AdminCenters() {
               onClick={resource.reload}
               disabled={resource.isLoading}
             >
-              <RefreshCw aria-hidden="true" />
+              <RefreshCw
+                aria-hidden="true"
+                className={resource.isLoading ? 'animate-spin motion-reduce:animate-none' : undefined}
+              />
               Refresh
             </Button>
             <Button type="button" onClick={openCreate}>
@@ -366,7 +369,7 @@ export function AdminCenters() {
       ) : (
         <>
           <div className="hidden overflow-hidden rounded-2xl border border-border/70 bg-card md:block">
-            <Table className="min-w-[40rem]">
+            <Table aria-label="Recycling centers" className="min-w-[40rem]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Center</TableHead>

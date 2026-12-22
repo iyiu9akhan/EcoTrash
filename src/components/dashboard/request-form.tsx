@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Plus, Send, Trash2 } from 'lucide-react';
+import { Loader2, Plus, Send, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -13,6 +13,7 @@ import {
   DashboardError,
   DashboardLoading,
 } from '@/components/dashboard/feedback';
+import { DashboardPageHeader } from '@/components/dashboard/page-header';
 import { ImageUploadField } from '@/components/dashboard/image-upload-field';
 import { Button } from '@/components/ui/button';
 import {
@@ -222,6 +223,11 @@ export function RequestForm({ user }: { user: ApiUser }) {
 
   return (
     <Form {...form}>
+      <DashboardPageHeader
+        eyebrow="Pickups"
+        title="New pickup request"
+        description="List your materials, choose a Dhaka service area and a preferred time. Payment is collected only after the collection is weighed."
+      />
       <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <form
           id="pickup-request-form"
@@ -565,8 +571,13 @@ export function RequestForm({ user }: { user: ApiUser }) {
               form="pickup-request-form"
               className="mt-5 w-full"
               disabled={form.formState.isSubmitting}
+              aria-busy={form.formState.isSubmitting}
             >
-              <Send aria-hidden="true" />
+              {form.formState.isSubmitting ? (
+                <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : (
+                <Send aria-hidden="true" />
+              )}
               {form.formState.isSubmitting ? 'Submitting…' : 'Submit request'}
             </Button>
             <p className="mt-3 text-center text-xs text-muted-foreground">

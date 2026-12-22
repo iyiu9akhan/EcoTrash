@@ -54,6 +54,12 @@ spacing and component conventions.
   `Authorization: Bearer <token>` to every API call.
 - `src/lib/use-current-user.ts` combines the Better Auth session with the
   server profile from `GET /api/me`.
+- `src/lib/role-routes.ts` is the single source of truth for post-auth
+  landing: an explicit safe `next` path wins, otherwise the server-verified
+  role decides (`ADMIN` → `/admin`, `OPERATOR` → `/operator`, `CUSTOMER` →
+  `/dashboard`). OAuth returns through `/auth/continue`, which resolves the
+  same way. Role and ownership guards still run on every destination and API
+  call.
 - `src/components/role-guard.tsx` hides pages by role for UX only. The server
   always re-checks the role and active state from MongoDB - client role state
   is never trusted for authorization.
@@ -65,7 +71,7 @@ spacing and component conventions.
 | `/`          | Public                              |
 | `/sign-in`   | Public - email/password or Google    |
 | `/sign-up`   | Public - always creates a CUSTOMER   |
-| `/dashboard` | Any signed-in user - customer impact dashboard or workspace overview |
+| `/dashboard` | Any signed-in user - role overview: customer impact/payments, operator workload/schedule, or admin executive snapshot |
 | `/dashboard/requests` | CUSTOMER - own pickup requests with search, filters, sorting and pagination |
 | `/dashboard/requests/new` | CUSTOMER - multi-section request form |
 | `/dashboard/requests/[requestId]` | CUSTOMER - own request detail, timeline and cancellation |

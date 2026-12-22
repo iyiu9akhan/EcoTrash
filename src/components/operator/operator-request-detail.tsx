@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   CalendarClock,
   CheckCircle2,
+  Loader2,
   Recycle,
   RefreshCw,
   Scale,
@@ -316,7 +317,10 @@ export function OperatorRequestDetail({
             onClick={resource.reload}
             disabled={resource.isLoading}
           >
-            <RefreshCw aria-hidden="true" />
+            <RefreshCw
+              aria-hidden="true"
+              className={resource.isLoading ? 'animate-spin motion-reduce:animate-none' : undefined}
+            />
             Refresh
           </Button>
           {canOperate && request.canSchedule ? (
@@ -657,7 +661,11 @@ export function OperatorRequestDetail({
               type="button"
               onClick={() => void handleSchedule()}
               disabled={isScheduling || scheduleDate === '' || scheduleTime === ''}
+              aria-busy={isScheduling}
             >
+              {isScheduling ? (
+                <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : null}
               {isScheduling ? 'Saving…' : 'Confirm schedule'}
             </Button>
           </DialogFooter>
@@ -761,8 +769,13 @@ export function OperatorRequestDetail({
               variant="secondary"
               onClick={() => void handleCollect()}
               disabled={isCollecting}
+              aria-busy={isCollecting}
             >
-              <CheckCircle2 aria-hidden="true" />
+              {isCollecting ? (
+                <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : (
+                <CheckCircle2 aria-hidden="true" />
+              )}
               {isCollecting ? 'Saving…' : 'Save collection & fee'}
             </Button>
           </DialogFooter>
@@ -946,8 +959,13 @@ export function OperatorRequestDetail({
               type="button"
               onClick={() => void recyclingForm.handleSubmit(saveRecycling)()}
               disabled={recyclingForm.formState.isSubmitting}
+              aria-busy={recyclingForm.formState.isSubmitting}
             >
-              <Recycle aria-hidden="true" />
+              {recyclingForm.formState.isSubmitting ? (
+                <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : (
+                <Recycle aria-hidden="true" />
+              )}
               {recyclingForm.formState.isSubmitting ? 'Saving…' : 'Save recycling records'}
             </Button>
           </DialogFooter>

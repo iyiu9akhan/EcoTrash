@@ -48,7 +48,10 @@ export function NotificationsView({ role }: { role: Role }) {
               onClick={feed.refresh}
               disabled={feed.isLoading}
             >
-              <RefreshCw aria-hidden="true" />
+              <RefreshCw
+                aria-hidden="true"
+                className={feed.isLoading ? 'animate-spin motion-reduce:animate-none' : undefined}
+              />
               Refresh
             </Button>
             <Button

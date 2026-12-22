@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, Wallet } from 'lucide-react';
+import { ArrowLeft, Loader2, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -93,7 +93,11 @@ export function PaymentDetail({ paymentId }: { paymentId: string }) {
               size="sm"
               onClick={() => void handleRetryPayment()}
               disabled={isRetrying}
+              aria-busy={isRetrying}
             >
+              {isRetrying ? (
+                <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : null}
               {isRetrying ? 'Redirecting…' : 'Retry payment'}
             </Button>
           </div>

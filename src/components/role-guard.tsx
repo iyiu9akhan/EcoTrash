@@ -1,9 +1,9 @@
 'use client';
 
-import { ShieldAlert } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
+import { StatusPage } from '@/components/status/status-page';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { ApiUser, Role } from '@/lib/api-client';
@@ -39,11 +39,30 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
   }
 
   if (!session) {
-    return <p className="text-sm text-muted-foreground">Redirecting to sign in…</p>;
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        Redirecting to sign in…
+      </p>
+    );
   }
 
   if (error) {
-    return <p className="text-sm font-medium text-destructive">{error}</p>;
+    return (
+      <div
+        role="alert"
+        className="w-full max-w-xl min-w-0 rounded-2xl border border-destructive/25 bg-destructive/5 p-5"
+      >
+        <p className="text-sm font-medium break-words text-destructive">{error}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link href="/sign-in">Sign in again</Link>
+          </Button>
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/">Back to home</Link>
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   if (!user) {
@@ -58,24 +77,13 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
 
   if (!allowedRoles.includes(user.role)) {
     return (
-      <div className="w-full max-w-xl min-w-0 rounded-2xl border border-border/70 bg-card p-5 sm:p-6">
-        <span className="grid size-10 place-items-center rounded-full bg-destructive/10 text-destructive">
-          <ShieldAlert className="size-5" aria-hidden="true" />
-        </span>
-        <h2 className="mt-3 text-h3">Access denied</h2>
-        <p className="mt-2 max-w-prose text-sm leading-relaxed break-words text-muted-foreground">
-          Your role ({user.role}) cannot view this page. If you followed a link, it may belong to
-          another EcoTrash workspace.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Button asChild size="sm">
-            <Link href="/dashboard">Go to dashboard</Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link href="/">Back to home</Link>
-          </Button>
-        </div>
-      </div>
+      <StatusPage
+        kind="forbidden"
+        headingLevel={2}
+        title="Access denied"
+        description={`Your role (${user.role}) cannot view this page. If you followed a link, it may belong to another EcoTrash workspace.`}
+        detail="Server-side role checks still protect every account."
+      />
     );
   }
 

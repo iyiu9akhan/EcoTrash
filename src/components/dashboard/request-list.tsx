@@ -79,7 +79,10 @@ export function RequestList() {
               onClick={resource.reload}
               disabled={resource.isLoading}
             >
-              <RefreshCw aria-hidden="true" />
+              <RefreshCw
+                aria-hidden="true"
+                className={resource.isLoading ? 'animate-spin motion-reduce:animate-none' : undefined}
+              />
               Refresh
             </Button>
             <Button asChild>
@@ -176,7 +179,7 @@ export function RequestList() {
       ) : (
         <>
           <div className="hidden overflow-hidden rounded-2xl border border-border/70 bg-card md:block">
-            <Table className="min-w-[36rem] xl:min-w-[52rem]">
+            <Table aria-label="Your collection requests" className="min-w-[36rem] xl:min-w-[52rem]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Request</TableHead>

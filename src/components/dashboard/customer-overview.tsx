@@ -1,11 +1,11 @@
 'use client';
 
-import { CheckCircle2, ChevronRight, Clock3, Plus, Tags, UserRound, Wallet } from 'lucide-react';
+import { Bot, CheckCircle2, ChevronRight, Clock3, Plus, Tags, UserRound, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { DashboardEmpty, DashboardError } from './feedback';
 import { DashboardPageHeader } from './page-header';
-import { Metric } from './panel';
-import { RequestStatusBadge } from './status-badge';
+import { Metric, Panel } from './panel';
+import { PaymentStatusBadge, RequestStatusBadge } from './status-badge';
 import {
   AnalyticsSnapshot,
   MonthlyCollectionsChart,
@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getAnalytics } from '@/lib/analytics';
 import { formatBdt, formatDhakaDate } from '@/lib/format';
-import { getCustomerSummary, listCollectionRequests } from '@/lib/requests';
+import { getCustomerSummary, listCollectionRequests, listPayments } from '@/lib/requests';
 import { useApiResource } from '@/lib/use-api-resource';
 
 export function CustomerOverview() {
@@ -34,10 +34,24 @@ export function CustomerOverview() {
     (signal) => getAnalytics({}, signal),
     'dashboard-analytics',
   );
+  // Payment status summary: billed-but-unpaid requests plus the latest
+  // receipts. Both remain owner-scoped on the server.
+  const dueResource = useApiResource(
+    (signal) => listCollectionRequests({ status: 'AWAITING_PAYMENT', limit: 3 }, signal),
+    'dashboard-due-payments',
+  );
+  const paymentsResource = useApiResource(
+    (signal) =>
+      listPayments({ page: 1, limit: 3, sort: 'createdAt', order: 'desc' }, signal),
+    'dashboard-recent-payments',
+  );
 
   const summary = summaryResource.data?.summary;
   const recent = recentResource.data?.requests ?? [];
   const analytics = analyticsResource.data?.analytics;
+  const dueRequests = dueResource.data?.requests ?? [];
+  const dueCount = dueResource.data?.pagination.total ?? 0;
+  const latestPayments = paymentsResource.data?.payments ?? [];
 
   return (
     <div className="min-w-0">
@@ -87,9 +101,14 @@ export function CustomerOverview() {
               />
             </>
           ) : (
-            Array.from({ length: 4 }, (_, index) => (
-              <Skeleton key={index} className="h-28 w-full rounded-2xl" />
-            ))
+            <>
+              <span role="status" className="sr-only">
+                Loading your pickup summary…
+              </span>
+              {Array.from({ length: 4 }, (_, index) => (
+                <Skeleton key={index} className="h-28 w-full rounded-2xl" />
+              ))}
+            </>
           )}
         </div>
       )}
@@ -237,31 +256,130 @@ export function CustomerOverview() {
           )}
         </section>
 
-        <aside className="min-w-0 rounded-2xl border border-border/70 bg-card p-5">
-          <h3 className="text-base font-semibold">Quick actions</h3>
-          <div className="mt-3 grid gap-2">
-            <Button asChild variant="outline" className="justify-start">
-              <Link href="/dashboard/payments">
-                <Wallet aria-hidden="true" />
-                Payment history
-              </Link>
-            </Button>
-            <Button asChild variant="outline" className="justify-start">
-              <Link href="/dashboard/profile">
-                <UserRound aria-hidden="true" />
-                Edit profile
-              </Link>
-            </Button>
-            <Button asChild variant="outline" className="justify-start">
-              <Link href="/categories">
-                <Tags aria-hidden="true" />
-                Browse categories
-              </Link>
-            </Button>
-          </div>
-          <p className="mt-4 border-t border-border/70 pt-4 text-xs leading-relaxed text-muted-foreground">
-            Amounts are in BDT (৳) and times follow Asia/Dhaka (UTC+06:00).
-          </p>
+        <aside className="grid min-w-0 gap-5">
+          <Panel title="Quick actions" description="Shortcuts for your account.">
+            <div className="grid gap-2">
+              <Button asChild variant="outline" className="justify-start">
+                <Link href="/dashboard/assistant">
+                  <Bot aria-hidden="true" />
+                  Ask the recycling assistant
+                </Link>
+              </Button>
+              <Button asChild variant="outline" className="justify-start">
+                <Link href="/dashboard/profile">
+                  <UserRound aria-hidden="true" />
+                  Edit profile
+                </Link>
+              </Button>
+              <Button asChild variant="outline" className="justify-start">
+                <Link href="/categories">
+                  <Tags aria-hidden="true" />
+                  Browse categories
+                </Link>
+              </Button>
+            </div>
+          </Panel>
+
+          <Panel
+            title="Payments"
+            description="Bills awaiting payment and your latest receipts."
+          >
+            <div className="grid gap-4">
+              <div className="rounded-xl border border-warning/35 bg-warning/10 px-3 py-2.5">
+                <p className="text-sm font-semibold">Payment due</p>
+                {dueResource.isLoading ? (
+                  <div className="mt-1.5 grid gap-1.5" role="status">
+                    <span className="sr-only">Checking for payments due…</span>
+                    <Skeleton className="h-3 w-32" />
+                    <Skeleton className="h-3 w-24" />
+                  </div>
+                ) : dueResource.error ? (
+                  <p className="mt-1 text-xs break-words text-destructive">
+                    {dueResource.error}
+                  </p>
+                ) : dueCount === 0 ? (
+                  <p className="mt-1 text-xs text-muted-foreground">Nothing due right now.</p>
+                ) : (
+                  <>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {dueCount} request{dueCount === 1 ? '' : 's'} awaiting payment
+                    </p>
+                    <ul className="mt-2 grid gap-1.5">
+                      {dueRequests.map((due) => (
+                        <li key={due.id}>
+                          <Link
+                            href={`/dashboard/requests/${due.id}`}
+                            className="flex items-center justify-between gap-2 rounded-lg bg-card/80 px-2.5 py-1.5 text-xs transition-colors hover:bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                          >
+                            <span className="min-w-0 truncate font-medium">
+                              {due.requestNumber ?? due.id.slice(-8).toUpperCase()}
+                            </span>
+                            <span className="shrink-0 font-semibold tabular-nums">
+                              {formatBdt(due.finalAmount ?? due.estimatedTotal)}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Latest payments
+                </p>
+                {paymentsResource.isLoading ? (
+                  <div className="mt-2 grid gap-2" role="status">
+                    <span className="sr-only">Loading your latest payments…</span>
+                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-8 w-full" />
+                  </div>
+                ) : paymentsResource.error ? (
+                  <p className="mt-1 text-xs break-words text-destructive">
+                    {paymentsResource.error}
+                  </p>
+                ) : latestPayments.length === 0 ? (
+                  <p className="mt-1 text-xs text-muted-foreground">No payments recorded yet.</p>
+                ) : (
+                  <ul className="mt-2 grid gap-2">
+                    {latestPayments.map((payment) => (
+                      <li
+                        key={payment.id}
+                        className="flex min-w-0 items-center justify-between gap-2"
+                      >
+                        <span className="min-w-0">
+                          <Link
+                            href={`/dashboard/payments/${payment.id}`}
+                            className="block truncate text-sm font-medium hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                          >
+                            {payment.request?.requestNumber ??
+                              `Payment ${payment.id.slice(-8).toUpperCase()}`}
+                          </Link>
+                          <span className="block text-xs text-muted-foreground">
+                            {formatDhakaDate(payment.paidAt ?? payment.createdAt)}
+                          </span>
+                        </span>
+                        <span className="flex shrink-0 items-center gap-2">
+                          <span className="text-sm font-medium tabular-nums">
+                            {formatBdt(payment.amount)}
+                          </span>
+                          <PaymentStatusBadge status={payment.status} />
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <Button asChild variant="outline" className="justify-start">
+                <Link href="/dashboard/payments">
+                  <Wallet aria-hidden="true" />
+                  Payment history
+                </Link>
+              </Button>
+            </div>
+          </Panel>
         </aside>
       </div>
     </div>

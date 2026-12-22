@@ -40,7 +40,10 @@ export function CategoriesView() {
               onClick={categories.reload}
               disabled={categories.isLoading}
             >
-              <RefreshCw aria-hidden="true" />
+              <RefreshCw
+                aria-hidden="true"
+                className={categories.isLoading ? 'animate-spin motion-reduce:animate-none' : undefined}
+              />
               Refresh
             </Button>
           }

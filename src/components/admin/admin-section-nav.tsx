@@ -61,7 +61,7 @@ export function AdminSectionNav() {
   }, [pathname]);
 
   return (
-    <div className="relative mb-6 min-w-0">
+    <div className="relative mb-6 min-w-0 lg:hidden">
       <nav
         ref={navRef}
         aria-label="Admin sections"

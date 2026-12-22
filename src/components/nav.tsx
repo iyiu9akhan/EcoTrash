@@ -119,12 +119,12 @@ export function Nav() {
             <div className="mt-auto grid gap-2 border-t border-border/70 pt-4">
               <Button asChild variant="outline" className="w-full">
                 <Link href="/sign-in" onClick={() => setIsOpen(false)}>
-                  Login
+                  Sign in
                 </Link>
               </Button>
               <Button asChild className="w-full">
                 <Link href="/sign-up" onClick={() => setIsOpen(false)}>
-                  Register
+                  Create account
                 </Link>
               </Button>
             </div>

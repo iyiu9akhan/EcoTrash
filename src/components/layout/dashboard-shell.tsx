@@ -144,7 +144,7 @@ function SidebarContent({
                 <div key={group.label}>
                   <p
                     className={cn(
-                      'mb-2 px-3 text-eyebrow font-semibold uppercase text-sidebar-foreground/45',
+                      'mb-2 px-3 text-eyebrow font-semibold uppercase text-sidebar-foreground/60',
                       collapsed && 'sr-only',
                     )}
                   >
@@ -183,7 +183,7 @@ function SidebarContent({
         </Link>
         <p
           className={cn(
-            'mt-3 px-3 text-[0.65rem] leading-relaxed text-sidebar-foreground/40',
+            'mt-3 px-3 text-[0.65rem] leading-relaxed text-sidebar-foreground/55',
             collapsed && 'sr-only',
           )}
         >
@@ -239,6 +239,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               className="lg:hidden"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation"
+              aria-haspopup="dialog"
+              aria-expanded={mobileOpen}
+              aria-controls="dashboard-mobile-nav"
             >
               <Menu />
             </Button>
@@ -269,7 +272,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
           <main
             id="main"
-            className="min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+            tabIndex={-1}
+            className="min-w-0 flex-1 px-4 py-6 outline-none sm:px-6 sm:py-8 lg:px-8"
           >
             <div className="mx-auto w-full min-w-0 max-w-6xl">
               <FadeIn key={pathname} className="min-w-0">
@@ -283,6 +287,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent
           side="left"
+          id="dashboard-mobile-nav"
           showCloseButton={false}
           className="w-[86%] max-w-xs border-sidebar-border bg-sidebar p-0 text-sidebar-foreground"
         >

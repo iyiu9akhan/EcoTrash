@@ -133,7 +133,8 @@ function CoverageCard({ areas }: { areas: CatalogResource<ApiServiceArea[]> }) {
         )}
         <p className="text-xs text-muted-foreground">
           Read live from the service-area API - no local fixture list.
-        </p>      </CardContent>
+        </p>
+      </CardContent>
     </Card>
   );
 }

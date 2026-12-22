@@ -194,7 +194,10 @@ export function AdminServiceAreas() {
               onClick={resource.reload}
               disabled={resource.isLoading}
             >
-              <RefreshCw aria-hidden="true" />
+              <RefreshCw
+                aria-hidden="true"
+                className={resource.isLoading ? 'animate-spin motion-reduce:animate-none' : undefined}
+              />
               Refresh
             </Button>
             <Button type="button" onClick={openCreate}>
@@ -272,7 +275,7 @@ export function AdminServiceAreas() {
       ) : (
         <>
           <div className="hidden overflow-hidden rounded-2xl border border-border/70 bg-card md:block">
-            <Table className="min-w-[36rem]">
+            <Table aria-label="Service areas" className="min-w-[36rem]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Area</TableHead>

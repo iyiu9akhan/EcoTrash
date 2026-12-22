@@ -23,7 +23,7 @@ export function OperatorSectionNav() {
   return (
     <nav
       aria-label="Operator sections"
-      className="mb-6 flex min-w-0 snap-x gap-1 overflow-x-auto overscroll-x-contain border-b border-border/70 px-1 pt-1 pb-2 [scrollbar-width:thin]"
+      className="mb-6 flex min-w-0 snap-x gap-1 overflow-x-auto overscroll-x-contain border-b border-border/70 px-1 pt-1 pb-2 [scrollbar-width:thin] lg:hidden"
     >
       {SECTIONS.map((section) => {
         const active = isActive(pathname, section.href);

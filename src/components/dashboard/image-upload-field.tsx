@@ -111,12 +111,13 @@ export function ImageUploadField({
   }
 
   return (
-    <div className="grid gap-2">
+    <div className="grid gap-2" aria-busy={isUploading}>
       <input
         ref={inputRef}
         id={id}
         type="file"
         accept={IMAGE_UPLOAD_ACCEPT}
+        aria-label="Choose an image file"
         className="sr-only"
         onChange={(event) => void handleFile(event)}
         disabled={isBusy}
@@ -124,14 +125,24 @@ export function ImageUploadField({
 
       <div className="flex flex-wrap items-center gap-3">
         {value ? (
-          <Image
-            src={value.url}
-            alt=""
-            width={56}
-            height={56}
-            unoptimized
-            className="size-14 rounded-lg border border-border/70 object-cover"
-          />
+          <span className="relative inline-flex">
+            <Image
+              src={value.url}
+              alt=""
+              width={56}
+              height={56}
+              unoptimized
+              className="size-14 rounded-lg border border-border/70 object-cover"
+            />
+            {isUploading ? (
+              <span className="absolute inset-0 grid place-items-center rounded-lg bg-foreground/40">
+                <Loader2
+                  className="size-4 animate-spin text-primary-foreground motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+              </span>
+            ) : null}
+          </span>
         ) : (
           <span className="grid size-14 place-items-center rounded-lg border border-dashed border-border text-muted-foreground">
             <Upload className="size-4" aria-hidden="true" />
@@ -147,7 +158,7 @@ export function ImageUploadField({
             disabled={isBusy}
           >
             {isUploading ? (
-              <Loader2 className="animate-spin" aria-hidden="true" />
+              <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
             ) : (
               <Upload aria-hidden="true" />
             )}
@@ -174,13 +185,20 @@ export function ImageUploadField({
         </div>
       </div>
 
+      <span role="status" aria-live="polite" className="sr-only">
+        {isUploading ? 'Uploading image, please wait…' : ''}
+      </span>
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
       {deferUpload && value?.file ? (
         <p className="text-xs text-muted-foreground">
           Preview only · the image uploads when you save.
         </p>
       ) : null}
-      {error ? <p className="text-xs font-medium text-destructive">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="text-xs font-medium text-destructive">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

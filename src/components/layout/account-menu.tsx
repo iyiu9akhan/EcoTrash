@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LayoutDashboard, LogOut, UserRound } from 'lucide-react';
 import { authClient } from '@/lib/auth-client';
-import { clearAccessToken, type Role } from '@/lib/api-client';
+import { clearAccessToken } from '@/lib/api-client';
+import { homeLabelForRole, homeRouteForRole } from '@/lib/role-routes';
 import { useCurrentUser } from '@/lib/use-current-user';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -31,22 +32,12 @@ function initials(name: string | undefined): string {
     .toUpperCase();
 }
 
-function dashboardHrefForRole(role: Role | undefined): string {
-  switch (role) {
-    case 'ADMIN':
-      return '/admin';
-    case 'OPERATOR':
-      return '/operator';
-    default:
-      return '/dashboard';
-  }
-}
-
 export function AccountMenu() {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
   const { user: profile, avatarUrl: resolvedAvatarUrl, isProfileHydrating } = useCurrentUser();
-  const dashboardHref = dashboardHrefForRole(profile?.role);
+  const homeHref = homeRouteForRole(profile?.role);
+  const homeLabel = homeLabelForRole(profile?.role);
 
   async function handleSignOut(): Promise<void> {
     clearAccessToken();
@@ -62,14 +53,18 @@ export function AccountMenu() {
   }
 
   if (isPending) {
-    return <div className="h-9 w-24 animate-pulse rounded-lg bg-muted" aria-hidden="true" />;
+    return (
+      <div role="status" className="h-9 w-24 animate-pulse rounded-lg bg-muted motion-reduce:animate-none">
+        <span className="sr-only">Loading account…</span>
+      </div>
+    );
   }
 
   if (!session) {
     return (
       <div className="hidden items-center gap-1.5 sm:flex">
         <Button asChild variant="ghost" size="sm">
-          <Link href="/sign-in">Login</Link>
+          <Link href="/sign-in">Sign in</Link>
         </Button>
         <Button asChild size="sm">
           <Link href="/sign-up">Register</Link>
@@ -114,15 +109,15 @@ export function AccountMenu() {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link href={dashboardHref}>
+          <Link href={homeHref}>
             <LayoutDashboard />
-            Dashboard
+            {homeLabel}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onSelect={() => void handleSignOut()}>
           <LogOut />
-          Logout
+          Sign out
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -1,14 +1,20 @@
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
-function Table({ className, ...props }: ComponentProps<'table'>) {
+function Table({ className, 'aria-label': ariaLabel, ...props }: ComponentProps<'table'>) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]"
+      // Scrollable table regions are keyboard-focusable so arrow keys can pan
+      // them when the table is wider than a narrow viewport.
+      tabIndex={0}
+      role="group"
+      aria-label={ariaLabel ?? 'Scrollable table'}
+      className="relative w-full min-w-0 overflow-x-auto overscroll-x-contain rounded-[inherit] [scrollbar-width:thin] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/35 focus-visible:ring-inset"
     >
       <table
         data-slot="table"
+        aria-label={ariaLabel}
         className={cn('w-full caption-bottom text-sm', className)}
         {...props}
       />

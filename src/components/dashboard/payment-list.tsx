@@ -129,7 +129,10 @@ export function PaymentList() {
             disabled={resource.isLoading}
             className="shrink-0"
           >
-            <RefreshCw aria-hidden="true" />
+            <RefreshCw
+              aria-hidden="true"
+              className={resource.isLoading ? 'animate-spin motion-reduce:animate-none' : undefined}
+            />
             Refresh
           </Button>
         </div>
@@ -199,7 +202,7 @@ export function PaymentList() {
       ) : (
         <>
           <div className="hidden overflow-hidden rounded-2xl border border-border/70 bg-card md:block">
-            <Table className="min-w-[34rem] xl:min-w-[44rem]">
+            <Table aria-label="Your payment history" className="min-w-[34rem] xl:min-w-[44rem]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>

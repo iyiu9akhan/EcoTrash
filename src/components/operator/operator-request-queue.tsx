@@ -77,7 +77,10 @@ export function OperatorRequestQueue() {
             onClick={resource.reload}
             disabled={resource.isLoading}
           >
-            <RefreshCw aria-hidden="true" />
+            <RefreshCw
+              aria-hidden="true"
+              className={resource.isLoading ? 'animate-spin motion-reduce:animate-none' : undefined}
+            />
             Refresh
           </Button>
         }
@@ -178,7 +181,7 @@ export function OperatorRequestQueue() {
       ) : (
         <>
           <div className="hidden overflow-hidden rounded-2xl border border-border/70 bg-card md:block">
-            <Table className="min-w-[42rem] xl:min-w-[52rem]">
+            <Table aria-label="Assigned collection requests" className="min-w-[42rem] xl:min-w-[52rem]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Request</TableHead>

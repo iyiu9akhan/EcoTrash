@@ -8,18 +8,23 @@ export function Panel({
   action,
   children,
   className,
+  headingLevel = 3,
 }: {
   title: string;
   description?: string;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** Use 2 when the panel is the page's main section (no other h2 above it). */
+  headingLevel?: 2 | 3;
 }) {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
+
   return (
     <section className={cn('min-w-0 rounded-2xl border border-border/70 bg-card p-4 sm:p-5', className)}>
       <div className="mb-4 flex min-w-0 flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-base font-semibold">{title}</h3>
+          <Heading className="text-base font-semibold">{title}</Heading>
           {description ? (
             <p className="mt-0.5 max-w-prose text-sm leading-relaxed text-muted-foreground">
               {description}

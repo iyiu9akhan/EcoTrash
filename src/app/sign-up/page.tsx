@@ -1,25 +1,49 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { AlertCircle, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { AuthShell } from '@/components/auth/auth-shell';
+import { Button } from '@/components/ui/button';
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { clearAccessToken, getCurrentUser } from '@/lib/api-client';
 import { authClient } from '@/lib/auth-client';
 import { signUpSchema, type SignUpValues } from '@/lib/form-schemas';
+import {
+  POST_AUTH_CONTINUE_ROUTE,
+  homeRouteForRole,
+  resolveSafeNextPath,
+} from '@/lib/role-routes';
 
-function resolveNextPath(rawNext: string | null): string {
-  if (!rawNext || !rawNext.startsWith('/') || rawNext.startsWith('//')) {
-    return '/dashboard';
+/** Server-verified role home; falls back to the shared dashboard. */
+async function resolveRoleHome(): Promise<string> {
+  try {
+    const { user } = await getCurrentUser();
+    return homeRouteForRole(user.role);
+  } catch {
+    return homeRouteForRole(null);
   }
-  return rawNext;
 }
 
 function SignUpForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawNext = searchParams.get('next');
-  const nextPath = resolveNextPath(rawNext);
+  const safeNext = resolveSafeNextPath(rawNext);
 
   const [serverError, setServerError] = useState<string | null>(null);
   const form = useForm<SignUpValues>({
@@ -27,7 +51,7 @@ function SignUpForm() {
     mode: 'onTouched',
     defaultValues: { name: '', email: '', password: '' },
   });
-  const { errors, isSubmitting } = form.formState;
+  const { isSubmitting } = form.formState;
 
   async function onSubmit(values: SignUpValues): Promise<void> {
     setServerError(null);
@@ -36,7 +60,7 @@ function SignUpForm() {
       name: values.name.trim(),
       email: values.email.trim(),
       password: values.password,
-      callbackURL: `${window.location.origin}${nextPath}`,
+      callbackURL: `${window.location.origin}${safeNext ?? POST_AUTH_CONTINUE_ROUTE}`,
     });
 
     if (signUpError) {
@@ -44,77 +68,136 @@ function SignUpForm() {
       return;
     }
 
-    router.push(nextPath);
+    clearAccessToken();
+    const destination = safeNext ?? (await resolveRoleHome());
+    router.push(destination);
     router.refresh();
   }
 
-  const signInHref = rawNext
-    ? `/sign-in?next=${encodeURIComponent(nextPath)}`
+  const signInHref = safeNext
+    ? `/sign-in?next=${encodeURIComponent(safeNext)}`
     : '/sign-in';
 
   return (
-    <section className="card auth-card">
-      <h1>Create an account</h1>
-      <p className="muted">New accounts are always created with the CUSTOMER role.</p>
-      <form className="form" onSubmit={form.handleSubmit(onSubmit)} noValidate>
-        <label>
-          Name
-          <input
-            type="text"
-            autoComplete="name"
-            aria-invalid={errors.name ? true : undefined}
-            {...form.register('name')}
+    <AuthShell
+      eyebrow="Join EcoTrash"
+      title="Create an account"
+      description="New accounts start as CUSTOMER accounts and can request pickups across Dhaka right away."
+      footer={
+        <p className="text-balance">
+          Already registered?{' '}
+          <Link
+            href={signInHref}
+            className="font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            Sign in
+          </Link>
+        </p>
+      }
+    >
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="grid gap-5">
+          <FormField
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Full name</FormLabel>
+                <FormControl>
+                  <Input
+                    type="text"
+                    autoComplete="name"
+                    placeholder="Your name"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
           />
-          {errors.name ? (
-            <span className="error text-xs font-medium">{errors.name.message}</span>
-          ) : null}
-        </label>
-        <label>
-          Email
-          <input
-            type="email"
-            autoComplete="email"
-            aria-invalid={errors.email ? true : undefined}
-            {...form.register('email')}
-          />
-          {errors.email ? (
-            <span className="error text-xs font-medium">{errors.email.message}</span>
-          ) : null}
-        </label>
-        <label>
-          Password
-          <input
-            type="password"
-            autoComplete="new-password"
-            aria-invalid={errors.password ? true : undefined}
-            {...form.register('password')}
-          />
-          {errors.password ? (
-            <span className="error text-xs font-medium">{errors.password.message}</span>
-          ) : null}
-        </label>
-        {serverError ? <p className="error">{serverError}</p> : null}
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Creating account…' : 'Create account'}
-        </button>
-      </form>
 
-      <p className="muted">
-        Already registered? <Link href={signInHref}>Sign in</Link>
-      </p>
-    </section>
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Email</FormLabel>
+                <FormControl>
+                  <Input
+                    type="email"
+                    autoComplete="email"
+                    inputMode="email"
+                    placeholder="you@example.com"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Password</FormLabel>
+                <FormControl>
+                  <PasswordInput autoComplete="new-password" {...field} />
+                </FormControl>
+                <FormDescription>
+                  At least 8 characters. Use a unique password you do not reuse elsewhere.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {serverError ? (
+            <p
+              role="alert"
+              aria-live="assertive"
+              className="flex items-start gap-2 rounded-xl border border-destructive/25 bg-destructive/5 px-3 py-2.5 text-sm font-medium break-words text-destructive"
+            >
+              <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0">{serverError}</span>
+            </p>
+          ) : null}
+
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            disabled={isSubmitting}
+            aria-busy={isSubmitting}
+          >
+            {isSubmitting ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+            {isSubmitting ? 'Creating account…' : 'Create account'}
+          </Button>
+        </form>
+      </Form>
+    </AuthShell>
+  );
+}
+
+function SignUpFallback() {
+  return (
+    <div className="mx-auto grid w-full max-w-md gap-4 rounded-3xl border border-border/80 bg-card p-6 shadow-sm sm:p-8">
+      <span className="sr-only">Loading sign up form…</span>
+      <Skeleton className="h-3 w-24" />
+      <Skeleton className="h-8 w-48" />
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="mt-4 h-10 w-full rounded-lg" />
+      <Skeleton className="h-10 w-full rounded-lg" />
+      <Skeleton className="h-10 w-full rounded-lg" />
+      <Skeleton className="h-11 w-full rounded-xl" />
+    </div>
   );
 }
 
 export default function SignUpPage() {
   return (
-    <Suspense
-      fallback={
-        <section className="card auth-card">
-          <h1>Create an account</h1>
-        </section>
-      }
-    >
+    <Suspense fallback={<SignUpFallback />}>
       <SignUpForm />
     </Suspense>
   );

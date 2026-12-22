@@ -3,6 +3,7 @@
 import {
   ArrowLeft,
   CheckCircle2,
+  Loader2,
   RefreshCw,
   ShieldAlert,
   Trash2,
@@ -164,7 +165,10 @@ export function AdminRequestDetail({ requestId }: { requestId: string }) {
             onClick={resource.reload}
             disabled={resource.isLoading}
           >
-            <RefreshCw aria-hidden="true" />
+            <RefreshCw
+              aria-hidden="true"
+              className={resource.isLoading ? 'animate-spin motion-reduce:animate-none' : undefined}
+            />
             Refresh
           </Button>
           {canApprove ? (
@@ -455,7 +459,11 @@ export function AdminRequestDetail({ requestId }: { requestId: string }) {
               type="button"
               onClick={() => void runAction()}
               disabled={isPending || operatorId === ''}
+              aria-busy={isPending}
             >
+              {isPending ? (
+                <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : null}
               {isPending
                 ? 'Saving…'
                 : action === 'approve'
@@ -510,7 +518,11 @@ export function AdminRequestDetail({ requestId }: { requestId: string }) {
               variant="destructive"
               onClick={() => void runAction()}
               disabled={isPending || reason.trim().length < 3}
+              aria-busy={isPending}
             >
+              {isPending ? (
+                <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : null}
               {isPending ? 'Rejecting…' : 'Reject request'}
             </Button>
           </DialogFooter>

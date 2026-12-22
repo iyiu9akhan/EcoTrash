@@ -250,7 +250,7 @@ export function AssistantChat() {
           aria-live="polite"
           aria-busy={pending}
           aria-label="Conversation with the recycling assistant"
-          className="min-h-[22rem] flex-1 space-y-4 overflow-y-auto p-4 sm:max-h-[60vh] sm:p-5"
+          className="min-h-[22rem] max-h-[55vh] flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:max-h-[60vh] sm:p-5"
         >
           {messages.length === 0 && !pending ? (
             <div className="mx-auto flex max-w-xl flex-col items-center gap-3 py-8 text-center">
@@ -331,7 +331,7 @@ export function AssistantChat() {
                   <span
                     key={index}
                     aria-hidden="true"
-                    className="size-1.5 animate-bounce rounded-full bg-muted-foreground/70 [animation-delay:-0.3s]"
+                    className="size-1.5 animate-bounce rounded-full bg-muted-foreground/70 [animation-delay:-0.3s] motion-reduce:animate-none"
                     style={{ animationDelay: `${index * 0.15}s` }}
                   />
                 ))}
@@ -401,15 +401,16 @@ export function AssistantChat() {
               placeholder="Ask about a material, recycling step or EcoTrash pickup process…"
               disabled={pending}
               className="min-h-20 resize-none"
+              aria-describedby="assistant-composer-hint"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-muted-foreground">
+              <p id="assistant-composer-hint" className="text-xs text-muted-foreground">
                 {draft.length}/{ASSISTANT_MAX_MESSAGE_LENGTH} · Enter sends, Shift+Enter adds
                 a line
               </p>
-              <Button type="submit" disabled={!canSend}>
+              <Button type="submit" disabled={!canSend} aria-busy={pending}>
                 {pending ? (
-                  <Loader2 className="animate-spin" aria-hidden="true" />
+                  <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
                 ) : (
                   <Send aria-hidden="true" />
                 )}

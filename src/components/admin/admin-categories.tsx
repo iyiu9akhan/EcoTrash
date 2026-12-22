@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { MoreHorizontal, Pencil, Plus, RefreshCw, Tags, Trash2 } from 'lucide-react';
+import { Loader2, MoreHorizontal, Pencil, Plus, RefreshCw, Tags, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { CategoryImage } from '@/components/catalog/category-image';
@@ -216,7 +216,10 @@ export function AdminCategories() {
               onClick={resource.reload}
               disabled={resource.isLoading}
             >
-              <RefreshCw aria-hidden="true" />
+              <RefreshCw
+                aria-hidden="true"
+                className={resource.isLoading ? 'animate-spin motion-reduce:animate-none' : undefined}
+              />
               Refresh
             </Button>
             <Button type="button" onClick={openCreate}>
@@ -294,7 +297,7 @@ export function AdminCategories() {
       ) : (
         <>
           <div className="hidden overflow-hidden rounded-2xl border border-border/70 bg-card md:block">
-            <Table className="min-w-[38rem]">
+            <Table aria-label="Waste categories" className="min-w-[38rem]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Category</TableHead>
@@ -600,7 +603,14 @@ export function AdminCategories() {
                   type="button"
                   onClick={() => void form.handleSubmit(save)()}
                   disabled={form.formState.isSubmitting}
+                  aria-busy={form.formState.isSubmitting}
                 >
+                  {form.formState.isSubmitting ? (
+                    <Loader2
+                      className="animate-spin motion-reduce:animate-none"
+                      aria-hidden="true"
+                    />
+                  ) : null}
                   {form.formState.isSubmitting
                     ? 'Saving…'
                     : mode === 'create'

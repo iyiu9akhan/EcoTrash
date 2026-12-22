@@ -1,6 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Loader2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -243,7 +244,14 @@ export function ProfileForm({ user }: { user: ApiUser }) {
                   type="submit"
                   className="w-full sm:w-auto"
                   disabled={form.formState.isSubmitting || !hasUnsavedChanges}
+                  aria-busy={form.formState.isSubmitting}
                 >
+                  {form.formState.isSubmitting ? (
+                    <Loader2
+                      className="animate-spin motion-reduce:animate-none"
+                      aria-hidden="true"
+                    />
+                  ) : null}
                   {form.formState.isSubmitting ? 'Saving…' : 'Save changes'}
                 </Button>
               </div>

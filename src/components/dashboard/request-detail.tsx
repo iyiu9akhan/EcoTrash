@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, Plus, Wallet, XCircle } from 'lucide-react';
+import { ArrowLeft, Loader2, Plus, Wallet, XCircle } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -178,7 +178,11 @@ export function RequestDetail({ requestId }: { requestId: string }) {
               size="sm"
               onClick={() => void handleStartPayment()}
               disabled={isInitiatingPayment}
+              aria-busy={isInitiatingPayment}
             >
+              {isInitiatingPayment ? (
+                <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : null}
               {isInitiatingPayment
                 ? 'Redirecting…'
                 : request.paymentStatus === 'FAILED'
@@ -420,7 +424,11 @@ export function RequestDetail({ requestId }: { requestId: string }) {
               variant="destructive"
               onClick={() => void handleCancel()}
               disabled={isCancelling}
+              aria-busy={isCancelling}
             >
+              {isCancelling ? (
+                <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : null}
               {isCancelling ? 'Cancelling…' : 'Cancel request'}
             </Button>
           </DialogFooter>

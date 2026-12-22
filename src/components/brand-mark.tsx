@@ -28,7 +28,7 @@ export function BrandMark({ className, compact = false, onDark = false }: BrandM
           <span
             className={cn(
               'mt-0.5 block text-[0.65rem] font-medium uppercase tracking-[0.18em]',
-              onDark ? 'text-sidebar-foreground/60' : 'text-muted-foreground',
+              onDark ? 'text-sidebar-foreground/70' : 'text-muted-foreground',
             )}
           >
             Waste to worth

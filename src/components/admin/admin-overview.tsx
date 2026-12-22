@@ -115,13 +115,20 @@ export function AdminOverview() {
         </div>
       ) : (
         <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <span role="status" className="sr-only">
+            Loading platform totals…
+          </span>
           {Array.from({ length: 6 }, (_, index) => (
             <Skeleton key={index} className="h-28 w-full rounded-2xl" />
           ))}
         </div>
       )}
 
-      <section aria-labelledby="admin-analytics-heading" className="mt-8 min-w-0">
+      <section
+        id="analytics"
+        aria-labelledby="admin-analytics-heading"
+        className="mt-8 min-w-0 scroll-mt-24"
+      >
         <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h3 id="admin-analytics-heading" className="text-base font-semibold">

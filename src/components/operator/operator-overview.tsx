@@ -95,9 +95,14 @@ export function OperatorOverview() {
               />
             </>
           ) : (
-            Array.from({ length: 4 }, (_, index) => (
-              <Skeleton key={index} className="h-28 w-full rounded-2xl" />
-            ))
+            <>
+              <span role="status" className="sr-only">
+                Loading your pickup queue summary…
+              </span>
+              {Array.from({ length: 4 }, (_, index) => (
+                <Skeleton key={index} className="h-28 w-full rounded-2xl" />
+              ))}
+            </>
           )}
         </div>
       )}
@@ -257,7 +262,12 @@ export function OperatorOverview() {
                 onClick={summaryResource.reload}
                 disabled={summaryResource.isLoading}
               >
-                <RefreshCw aria-hidden="true" />
+                <RefreshCw
+                  aria-hidden="true"
+                  className={
+                    summaryResource.isLoading ? 'animate-spin motion-reduce:animate-none' : undefined
+                  }
+                />
                 Refresh summary
               </Button>
             </div>

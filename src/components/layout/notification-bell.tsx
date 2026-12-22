@@ -36,6 +36,9 @@ export function NotificationBell({ enabled, role }: NotificationBellProps) {
         size="icon"
         className="relative"
         onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls="notification-sheet"
         aria-label={
           unreadCount > 0 ? `Open notifications, ${unreadCount} unread` : 'Open notifications'
         }
@@ -52,7 +55,7 @@ export function NotificationBell({ enabled, role }: NotificationBellProps) {
       </Button>
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" className="gap-3 overflow-hidden">
+        <SheetContent side="right" id="notification-sheet" className="gap-3 overflow-hidden">
           <SheetHeader className="shrink-0">
             <SheetTitle>Notifications</SheetTitle>
             <SheetDescription>
