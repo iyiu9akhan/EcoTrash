@@ -93,6 +93,8 @@ export interface ApiCollectionRequest {
     recyclableWeightKg: number;
     nonRecyclableWeightKg: number;
     recyclingCenterId: string | null;
+    processedCount?: number;
+    totalCount?: number;
   } | null;
   statusHistory: RequestStatusEvent[];
   cancelledAt: string | null;
@@ -116,6 +118,8 @@ export interface ApiPayment {
   status: PaymentStatus;
   provider: string | null;
   providerPaymentId: string | null;
+  transactionId: string | null;
+  validatedAt: string | null;
   failureReason: string | null;
   paidAt: string | null;
   createdAt: string;
@@ -163,6 +167,9 @@ interface ListParams {
   page?: number;
   limit?: number;
   status?: string;
+  q?: string;
+  sort?: string;
+  order?: 'asc' | 'desc';
 }
 
 function withQuery(path: string, params: ListParams): string {
@@ -173,8 +180,11 @@ function withQuery(path: string, params: ListParams): string {
   if (params.limit !== undefined) {
     search.set('limit', String(params.limit));
   }
-  if (params.status !== undefined && params.status !== '') {
-    search.set('status', params.status);
+  for (const key of ['status', 'q', 'sort', 'order'] as const) {
+    const value = params[key];
+    if (value !== undefined && value !== '') {
+      search.set(key, String(value));
+    }
   }
   const query = search.toString();
   return query ? `${path}?${query}` : path;
@@ -239,4 +249,15 @@ export function getPayment(
   return apiFetch(`${API_ROUTES.payments}/${encodeURIComponent(paymentId)}`,
     signal ? { signal } : {},
   );
+}
+
+export function createSslcommerzSession(collectionRequestId: string): Promise<{
+  payment: ApiPayment;
+  gatewayUrl: string;
+  transactionId: string;
+}> {
+  return apiFetch(API_ROUTES.paymentSslcommerzSession, {
+    method: 'POST',
+    body: JSON.stringify({ collectionRequestId }),
+  });
 }

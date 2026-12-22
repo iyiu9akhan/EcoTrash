@@ -1,71 +1,96 @@
 'use client';
 
+import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { authClient } from '@/lib/auth-client';
+import { signInSchema, type SignInValues } from '@/lib/form-schemas';
 
-export default function SignInPage() {
+function resolveNextPath(rawNext: string | null): string {
+  if (!rawNext || !rawNext.startsWith('/') || rawNext.startsWith('//')) {
+    return '/dashboard';
+  }
+  return rawNext;
+}
+
+function SignInForm() {
   const router = useRouter();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const searchParams = useSearchParams();
+  const rawNext = searchParams.get('next');
+  const nextPath = resolveNextPath(rawNext);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault();
-    setError(null);
-    setIsSubmitting(true);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const form = useForm<SignInValues>({
+    resolver: zodResolver(signInSchema),
+    mode: 'onTouched',
+    defaultValues: { email: '', password: '' },
+  });
+  const { errors, isSubmitting } = form.formState;
 
-    const { error: signInError } = await authClient.signIn.email({ email, password });
+  async function onSubmit(values: SignInValues): Promise<void> {
+    setServerError(null);
 
-    setIsSubmitting(false);
+    const { error: signInError } = await authClient.signIn.email({
+      email: values.email.trim(),
+      password: values.password,
+    });
+
     if (signInError) {
-      setError(signInError.message ?? 'Sign in failed');
+      setServerError(signInError.message ?? 'Sign in failed');
       return;
     }
 
-    router.push('/dashboard');
+    router.push(nextPath);
     router.refresh();
   }
 
   async function handleGoogleSignIn(): Promise<void> {
-    setError(null);
+    setServerError(null);
     const { error: socialError } = await authClient.signIn.social({
       provider: 'google',
-      callbackURL: `${window.location.origin}/dashboard`,
+      callbackURL: `${window.location.origin}${nextPath}`,
     });
 
     if (socialError) {
-      setError(socialError.message ?? 'Google sign in failed');
+      setServerError(socialError.message ?? 'Google sign in failed');
     }
   }
+
+  const signUpHref = rawNext
+    ? `/sign-up?next=${encodeURIComponent(nextPath)}`
+    : '/sign-up';
 
   return (
     <section className="card auth-card">
       <h1>Sign in</h1>
-      <form className="form" onSubmit={handleSubmit}>
+      <form className="form" onSubmit={form.handleSubmit(onSubmit)} noValidate>
         <label>
           Email
           <input
             type="email"
             autoComplete="email"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            aria-invalid={errors.email ? true : undefined}
+            {...form.register('email')}
           />
+          {errors.email ? (
+            <span className="error text-xs font-medium">{errors.email.message}</span>
+          ) : null}
         </label>
         <label>
           Password
           <input
             type="password"
             autoComplete="current-password"
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            aria-invalid={errors.password ? true : undefined}
+            {...form.register('password')}
           />
+          {errors.password ? (
+            <span className="error text-xs font-medium">{errors.password.message}</span>
+          ) : null}
         </label>
-        {error ? <p className="error">{error}</p> : null}
+        {serverError ? <p className="error">{serverError}</p> : null}
         <button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Signing in…' : 'Sign in'}
         </button>
@@ -78,8 +103,22 @@ export default function SignInPage() {
       </button>
 
       <p className="muted">
-        No account? <Link href="/sign-up">Create one</Link>
+        No account? <Link href={signUpHref}>Create one</Link>
       </p>
     </section>
+  );
+}
+
+export default function SignInPage() {
+  return (
+    <Suspense
+      fallback={
+        <section className="card auth-card">
+          <h1>Sign in</h1>
+        </section>
+      }
+    >
+      <SignInForm />
+    </Suspense>
   );
 }

@@ -27,6 +27,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import type { Role } from '@/lib/api-client';
 import type { ApiServiceArea } from '@/lib/catalog';
 import {
   useActiveCategories,
@@ -34,6 +35,7 @@ import {
   useActiveServiceAreas,
   type CatalogResource,
 } from '@/lib/use-catalog';
+import { useCurrentUser } from '@/lib/use-current-user';
 
 const WHY_CHOOSE_US = [
   {
@@ -136,10 +138,38 @@ function CoverageCard({ areas }: { areas: CatalogResource<ApiServiceArea[]> }) {
   );
 }
 
+const PICKUP_REQUEST_ROUTE = '/dashboard/requests/new';
+const UNAUTHENTICATED_PICKUP_HREF = `/sign-in?next=${encodeURIComponent(PICKUP_REQUEST_ROUTE)}`;
+
+function resolvePickupCtaHref(
+  isLoading: boolean,
+  isAuthenticated: boolean,
+  role: Role | undefined,
+): string {
+  if (isLoading || !isAuthenticated || !role) {
+    return UNAUTHENTICATED_PICKUP_HREF;
+  }
+
+  switch (role) {
+    case 'CUSTOMER':
+      return PICKUP_REQUEST_ROUTE;
+    case 'OPERATOR':
+      return '/operator';
+    case 'ADMIN':
+      return '/admin';
+  }
+}
+
 export function HomeView() {
   const categories = useActiveCategories();
   const areas = useActiveServiceAreas();
   const centers = useActiveRecyclingCenters();
+  const { session, user, isLoading: isAuthLoading } = useCurrentUser();
+  const pickupHref = resolvePickupCtaHref(
+    isAuthLoading,
+    Boolean(session),
+    user?.role,
+  );
 
   return (
     <div className="pb-6">
@@ -158,7 +188,7 @@ export function HomeView() {
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Button asChild size="lg">
-              <Link href="/sign-up">
+              <Link href={pickupHref} prefetch={false} aria-busy={isAuthLoading}>
                 Request a pickup
                 <ArrowRight aria-hidden="true" />
               </Link>

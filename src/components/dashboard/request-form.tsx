@@ -29,6 +29,7 @@ import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError, type ApiUser } from '@/lib/api-client';
 import { dhakaDateDaysFromNow, formatBdt, formatDhakaDate, todayInDhaka } from '@/lib/format';
+import { isValidOptionalPhone, normalizeBangladeshPhone } from '@/lib/phone';
 import {
   PICKUP_TIME_SLOTS,
   PICKUP_TIME_SLOT_LABELS,
@@ -68,8 +69,8 @@ const requestFormSchema = z
       .trim()
       .max(20, 'Keep the phone number under 20 characters.')
       .refine(
-        (value) => value === '' || /^\+?[1-9]\d{1,14}$/.test(value),
-        'Use a valid phone number, e.g. +8801700000000.',
+        isValidOptionalPhone,
+        'Enter a valid phone number in the 01XXXXXXXXX format.',
       ),
     preferredDate: z
       .string()
@@ -170,7 +171,9 @@ export function RequestForm({ user }: { user: ApiUser }) {
         })),
         serviceAreaId: input.serviceAreaId,
         pickupAddress: input.pickupAddress.trim(),
-        ...(input.contactPhone.trim() ? { contactPhone: input.contactPhone.trim() } : {}),
+        ...(normalizeBangladeshPhone(input.contactPhone)
+          ? { contactPhone: normalizeBangladeshPhone(input.contactPhone) }
+          : {}),
         preferredDate: input.preferredDate,
         preferredTimeSlot: input.preferredTimeSlot,
         ...(input.instructions.trim() ? { instructions: input.instructions.trim() } : {}),
@@ -420,8 +423,9 @@ export function RequestForm({ user }: { user: ApiUser }) {
                       <Input
                         type="tel"
                         autoComplete="tel"
-                        placeholder="+8801700000000"
+                        placeholder="01700000000"
                         {...field}
+                        onBlur={field.onBlur}
                       />
                     </FormControl>
                     <FormMessage />

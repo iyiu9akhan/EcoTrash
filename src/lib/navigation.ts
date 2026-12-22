@@ -1,4 +1,6 @@
 import {
+  Bell,
+  Bot,
   ClipboardList,
   LayoutDashboard,
   MapPinned,
@@ -107,12 +109,28 @@ const PROFILE_ITEMS: readonly NavItem[] = [
   },
 ];
 
+const ASSISTANT_ITEM: NavItem = {
+  href: '/dashboard/assistant',
+  label: 'Recycling assistant',
+  description: 'General recycling and waste guidance',
+  icon: Bot,
+};
+
+const NOTIFICATIONS_ITEM: NavItem = {
+  href: '/dashboard/notifications',
+  label: 'Notifications',
+  description: 'Updates about your requests and payments',
+  icon: Bell,
+};
+
 /** Every navigable item, used for page titles independent of the viewer role. */
 const ALL_NAV_ITEMS: readonly NavItem[] = [
   ...CUSTOMER_ITEMS,
   ...OPERATOR_ITEMS,
   ...ADMIN_ITEMS,
   ...PROFILE_ITEMS,
+  ASSISTANT_ITEM,
+  NOTIFICATIONS_ITEM,
 ];
 
 /**
@@ -124,18 +142,18 @@ export function navGroupsForRole(role: Role | null | undefined): readonly NavGro
   switch (role) {
     case 'CUSTOMER':
       return [
-        { label: 'Workspace', items: CUSTOMER_ITEMS },
-        { label: 'Account', items: PROFILE_ITEMS },
+        { label: 'Workspace', items: [...CUSTOMER_ITEMS, ASSISTANT_ITEM] },
+        { label: 'Account', items: [NOTIFICATIONS_ITEM, ...PROFILE_ITEMS] },
       ];
     case 'OPERATOR':
       return [
-        { label: 'Operator workspace', items: OPERATOR_ITEMS },
-        { label: 'Account', items: PROFILE_ITEMS },
+        { label: 'Operator workspace', items: [...OPERATOR_ITEMS, ASSISTANT_ITEM] },
+        { label: 'Account', items: [NOTIFICATIONS_ITEM, ...PROFILE_ITEMS] },
       ];
     case 'ADMIN':
       return [
-        { label: 'Admin workspace', items: ADMIN_ITEMS },
-        { label: 'Account', items: PROFILE_ITEMS },
+        { label: 'Admin workspace', items: [...ADMIN_ITEMS, ASSISTANT_ITEM] },
+        { label: 'Account', items: [NOTIFICATIONS_ITEM, ...PROFILE_ITEMS] },
       ];
     default:
       return [];

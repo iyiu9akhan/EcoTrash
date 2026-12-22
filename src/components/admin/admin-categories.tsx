@@ -1,8 +1,10 @@
 'use client';
 
+import { zodResolver } from '@hookform/resolvers/zod';
 import { MoreHorizontal, Pencil, Plus, RefreshCw, Tags, Trash2 } from 'lucide-react';
-import Image from 'next/image';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { CategoryImage } from '@/components/catalog/category-image';
 import { toast } from 'sonner';
 import { DashboardEmpty, DashboardError, DashboardLoading } from '@/components/dashboard/feedback';
 import { ListFilters, ListSearchForm, ListToolbar } from '@/components/dashboard/list-toolbar';
@@ -46,20 +48,15 @@ import {
 import { ApiError } from '@/lib/api-client';
 import type { ApiWasteCategory } from '@/lib/catalog';
 import { formatBdt, formatDhakaDateTime } from '@/lib/format';
+import { categoryFormSchema, type CategoryFormValues } from '@/lib/form-schemas';
 import { useApiResource } from '@/lib/use-api-resource';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 
 const PAGE_SIZE = 10;
 
 type DialogMode = 'create' | 'edit' | 'view' | null;
 
-interface CategoryFormState {
-  name: string;
-  description: string;
-  pricePerKg: string;
-  isActive: boolean;
-}
-
-const EMPTY_FORM: CategoryFormState = {
+const EMPTY_FORM: CategoryFormValues = {
   name: '',
   description: '',
   pricePerKg: '',
@@ -68,7 +65,7 @@ const EMPTY_FORM: CategoryFormState = {
 
 export function AdminCategories() {
   const [draftQuery, setDraftQuery] = useState('');
-  const [query, setQuery] = useState('');
+  const query = useDebouncedValue(draftQuery);
   const [activeFilter, setActiveFilter] = useState('');
   const [sort, setSort] = useState('name');
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
@@ -76,9 +73,13 @@ export function AdminCategories() {
 
   const [mode, setMode] = useState<DialogMode>(null);
   const [selected, setSelected] = useState<ApiWasteCategory | null>(null);
-  const [form, setForm] = useState<CategoryFormState>(EMPTY_FORM);
+  const form = useForm<CategoryFormValues>({
+    resolver: zodResolver(categoryFormSchema),
+    mode: 'onTouched',
+    defaultValues: EMPTY_FORM,
+  });
+  const formErrors = form.formState.errors;
   const [image, setImage] = useState<UploadedImageValue | null | undefined>(undefined);
-  const [isSaving, setIsSaving] = useState(false);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ApiWasteCategory | null>(null);
 
@@ -102,7 +103,7 @@ export function AdminCategories() {
 
   function openCreate(): void {
     setSelected(null);
-    setForm(EMPTY_FORM);
+    form.reset(EMPTY_FORM);
     setImage(undefined);
     setMode('create');
   }
@@ -114,40 +115,24 @@ export function AdminCategories() {
 
   function openEdit(category: ApiWasteCategory): void {
     setSelected(category);
-    setForm({
+    form.reset({
       name: category.name,
       description: category.description ?? '',
       pricePerKg: String(category.pricePerKg),
       isActive: category.isActive,
     });
     setImage(
-      category.imagePublicId
-        ? { publicId: category.imagePublicId, url: category.image }
+      category.image
+        ? { publicId: category.imagePublicId ?? '', url: category.image }
         : undefined,
     );
     setMode('edit');
   }
 
-  function applySearch(event: FormEvent<HTMLFormElement>): void {
-    event.preventDefault();
-    setQuery(draftQuery.trim());
-    setPage(1);
-  }
+  async function save(values: CategoryFormValues): Promise<void> {
+    const name = values.name.trim();
+    const price = Number(values.pricePerKg);
 
-  async function save(): Promise<void> {
-    const name = form.name.trim();
-    const price = Number(form.pricePerKg);
-
-    if (!name) {
-      toast.error('Enter a category name.');
-      return;
-    }
-    if (!Number.isFinite(price) || price < 0) {
-      toast.error('Enter a valid price per kg.');
-      return;
-    }
-
-    setIsSaving(true);
     try {
       if (mode === 'create') {
         if (!image) {
@@ -157,8 +142,8 @@ export function AdminCategories() {
         await createCategory({
           name,
           pricePerKg: price,
-          isActive: form.isActive,
-          ...(form.description.trim() ? { description: form.description.trim() } : {}),
+          isActive: values.isActive,
+          ...(values.description.trim() ? { description: values.description.trim() } : {}),
           image: image.url,
           imagePublicId: image.publicId,
         });
@@ -167,8 +152,8 @@ export function AdminCategories() {
         await updateCategory(selected.id, {
           name,
           pricePerKg: price,
-          isActive: form.isActive,
-          description: form.description.trim(),
+          isActive: values.isActive,
+          description: values.description.trim(),
           ...(image && image.publicId !== selected.imagePublicId
             ? { image: image.url, imagePublicId: image.publicId }
             : {}),
@@ -179,8 +164,6 @@ export function AdminCategories() {
       resource.reload();
     } catch (cause) {
       toast.error(cause instanceof ApiError ? cause.message : 'The category could not be saved.');
-    } finally {
-      setIsSaving(false);
     }
   }
 
@@ -247,8 +230,10 @@ export function AdminCategories() {
       <ListToolbar>
         <ListSearchForm
           value={draftQuery}
-          onChange={setDraftQuery}
-          onSubmit={applySearch}
+          onChange={(value) => {
+            setDraftQuery(value);
+            setPage(1);
+          }}
           placeholder="Search categories by name"
           ariaLabel="Search categories"
         />
@@ -326,13 +311,10 @@ export function AdminCategories() {
                   <TableRow key={category.id}>
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <Image
+                        <CategoryImage
                           src={category.image}
-                          alt=""
-                          width={36}
-                          height={36}
-                          unoptimized
-                          className="size-9 rounded-lg border border-border/70 object-cover"
+                          className="size-9 rounded-lg"
+                          sizes="36px"
                         />
                         <div className="min-w-0">
                           <p className="truncate font-medium">{category.name}</p>
@@ -397,13 +379,10 @@ export function AdminCategories() {
                 key={category.id}
                 title={
                   <span className="flex min-w-0 items-center gap-3">
-                    <Image
+                    <CategoryImage
                       src={category.image}
-                      alt=""
-                      width={40}
-                      height={40}
-                      unoptimized
-                      className="size-10 shrink-0 rounded-lg border border-border/70 object-cover"
+                      className="size-10 rounded-lg"
+                      sizes="40px"
                     />
                     <span className="min-w-0 truncate">{category.name}</span>
                   </span>
@@ -502,13 +481,11 @@ export function AdminCategories() {
 
           {mode === 'view' && selected ? (
             <div className="grid gap-4">
-              <Image
+              <CategoryImage
                 src={selected.image}
-                alt=""
-                width={320}
-                height={160}
-                unoptimized
-                className="h-36 w-full rounded-xl border border-border/70 object-cover"
+                alt={`${selected.name} category`}
+                className="h-36 w-full rounded-xl"
+                sizes="(min-width: 640px) 320px, 100vw"
               />
               <dl className="grid gap-3 sm:grid-cols-2">
                 <DetailField label="Name">{selected.name}</DetailField>
@@ -542,12 +519,13 @@ export function AdminCategories() {
                   </label>
                   <Input
                     id="category-name"
-                    value={form.name}
                     maxLength={120}
-                    onChange={(event) =>
-                      setForm((previous) => ({ ...previous, name: event.target.value }))
-                    }
+                    aria-invalid={formErrors.name ? true : undefined}
+                    {...form.register('name')}
                   />
+                  {formErrors.name ? (
+                    <p className="text-xs text-destructive">{formErrors.name.message}</p>
+                  ) : null}
                 </div>
                 <div className="grid gap-2">
                   <label htmlFor="category-price" className="text-sm font-medium">
@@ -557,12 +535,14 @@ export function AdminCategories() {
                     id="category-price"
                     type="number"
                     min={0}
+                    max={1_000_000}
                     step="0.01"
-                    value={form.pricePerKg}
-                    onChange={(event) =>
-                      setForm((previous) => ({ ...previous, pricePerKg: event.target.value }))
-                    }
+                    aria-invalid={formErrors.pricePerKg ? true : undefined}
+                    {...form.register('pricePerKg')}
                   />
+                  {formErrors.pricePerKg ? (
+                    <p className="text-xs text-destructive">{formErrors.pricePerKg.message}</p>
+                  ) : null}
                 </div>
                 <div className="grid gap-2">
                   <label htmlFor="category-description" className="text-sm font-medium">
@@ -572,11 +552,12 @@ export function AdminCategories() {
                     id="category-description"
                     rows={3}
                     maxLength={2000}
-                    value={form.description}
-                    onChange={(event) =>
-                      setForm((previous) => ({ ...previous, description: event.target.value }))
-                    }
+                    aria-invalid={formErrors.description ? true : undefined}
+                    {...form.register('description')}
                   />
+                  {formErrors.description ? (
+                    <p className="text-xs text-destructive">{formErrors.description.message}</p>
+                  ) : null}
                 </div>
                 <div className="grid gap-2">
                   <span className="text-sm font-medium">Image</span>
@@ -598,16 +579,10 @@ export function AdminCategories() {
                   </label>
                   <Select
                     id="category-active"
-                    value={form.isActive ? 'active' : 'inactive'}
-                    onChange={(event) =>
-                      setForm((previous) => ({
-                        ...previous,
-                        isActive: event.target.value === 'active',
-                      }))
-                    }
+                    {...form.register('isActive', { setValueAs: (value) => value === 'true' })}
                   >
-                    <option value="active">Active</option>
-                    <option value="inactive">Inactive</option>
+                    <option value="true">Active</option>
+                    <option value="false">Inactive</option>
                   </Select>
                 </div>
               </div>
@@ -617,12 +592,20 @@ export function AdminCategories() {
                   type="button"
                   variant="outline"
                   onClick={() => setMode(null)}
-                  disabled={isSaving}
+                  disabled={form.formState.isSubmitting}
                 >
                   Cancel
                 </Button>
-                <Button type="button" onClick={() => void save()} disabled={isSaving}>
-                  {isSaving ? 'Saving…' : mode === 'create' ? 'Create category' : 'Save changes'}
+                <Button
+                  type="button"
+                  onClick={() => void form.handleSubmit(save)()}
+                  disabled={form.formState.isSubmitting}
+                >
+                  {form.formState.isSubmitting
+                    ? 'Saving…'
+                    : mode === 'create'
+                      ? 'Create category'
+                      : 'Save changes'}
                 </Button>
               </DialogFooter>
             </>

@@ -10,12 +10,21 @@ import {
   Wallet,
 } from 'lucide-react';
 import Link from 'next/link';
+import {
+  AnalyticsSnapshot,
+  CenterPerformanceChart,
+  MonthlyCollectionsChart,
+  RecyclingSplitChart,
+  StatusDistributionChart,
+  WasteByCategoryChart,
+} from '@/components/charts/analytics-charts';
 import { DashboardEmpty, DashboardError } from '@/components/dashboard/feedback';
 import { DashboardPageHeader } from '@/components/dashboard/page-header';
 import { Metric, Panel } from '@/components/dashboard/panel';
 import { RequestStatusBadge } from '@/components/dashboard/status-badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { getAnalytics } from '@/lib/analytics';
 import { formatBdt, formatDhakaDate } from '@/lib/format';
 import { listOperatorRequests, getOperatorSummary } from '@/lib/operator';
 import { useApiResource } from '@/lib/use-api-resource';
@@ -29,9 +38,14 @@ export function OperatorOverview() {
     (signal) => listOperatorRequests({ page: 1, limit: 5 }, signal),
     'operator-recent-requests',
   );
+  const analyticsResource = useApiResource(
+    (signal) => getAnalytics({}, signal),
+    'operator-analytics',
+  );
 
   const summary = summaryResource.data?.summary;
   const recent = recentResource.data?.requests ?? [];
+  const analytics = analyticsResource.data?.analytics;
 
   return (
     <div className="min-w-0">
@@ -87,6 +101,77 @@ export function OperatorOverview() {
           )}
         </div>
       )}
+
+      <section aria-labelledby="operator-analytics-heading" className="mt-8 min-w-0">
+        <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h3 id="operator-analytics-heading" className="text-base font-semibold">
+              Your collection analytics
+            </h3>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Scoped to requests assigned to you, using actual collected weights.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={analyticsResource.reload}
+            disabled={analyticsResource.isLoading}
+          >
+            Refresh analytics
+          </Button>
+        </div>
+
+        <AnalyticsSnapshot
+          summary={analytics?.summary}
+          isLoading={analyticsResource.isLoading}
+          error={analyticsResource.error}
+          onRetry={analyticsResource.reload}
+        />
+
+        {analyticsResource.error ? null : (
+          <div className="mt-5 grid min-w-0 gap-5 xl:grid-cols-2">
+            <StatusDistributionChart
+              data={analytics?.statusDistribution ?? []}
+              isLoading={analyticsResource.isLoading}
+              error={null}
+              onRetry={analyticsResource.reload}
+            />
+            <WasteByCategoryChart
+              data={analytics?.wasteByCategory ?? []}
+              isLoading={analyticsResource.isLoading}
+              error={null}
+              onRetry={analyticsResource.reload}
+            />
+            <MonthlyCollectionsChart
+              data={analytics?.monthlyCollections ?? []}
+              isLoading={analyticsResource.isLoading}
+              error={null}
+              onRetry={analyticsResource.reload}
+            />
+            <RecyclingSplitChart
+              data={
+                analytics?.recyclingSplit ?? {
+                  collectedWeightKg: 0,
+                  recyclableWeightKg: 0,
+                  nonRecyclableWeightKg: 0,
+                  unclassifiedWeightKg: 0,
+                }
+              }
+              isLoading={analyticsResource.isLoading}
+              error={null}
+              onRetry={analyticsResource.reload}
+            />
+            <CenterPerformanceChart
+              data={analytics?.centerPerformance ?? []}
+              isLoading={analyticsResource.isLoading}
+              error={null}
+              onRetry={analyticsResource.reload}
+            />
+          </div>
+        )}
+      </section>
 
       <div className="mt-8 grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
         <section aria-labelledby="operator-recent-heading" className="min-w-0">

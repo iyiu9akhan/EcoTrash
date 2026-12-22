@@ -1,7 +1,9 @@
 'use client';
 
+import { zodResolver } from '@hookform/resolvers/zod';
 import { MoreHorizontal, Pencil, Plus, RefreshCw, UserRound } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { DashboardEmpty, DashboardError, DashboardLoading } from '@/components/dashboard/feedback';
 import { ListFilters, ListSearchForm, ListToolbar } from '@/components/dashboard/list-toolbar';
@@ -43,23 +45,19 @@ import {
   updateOperator,
 } from '@/lib/admin';
 import { ApiError, type ApiUser } from '@/lib/api-client';
+import {
+  createOperatorFormSchema,
+  type OperatorFormValues,
+} from '@/lib/form-schemas';
+import { normalizeBangladeshPhone } from '@/lib/phone';
 import { useApiResource } from '@/lib/use-api-resource';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 
 const PAGE_SIZE = 10;
 
 type DialogMode = 'create' | 'edit' | 'view' | null;
 
-interface OperatorFormState {
-  name: string;
-  email: string;
-  password: string;
-  phone: string;
-  serviceAreaId: string;
-  recyclingCenterId: string;
-  isActive: boolean;
-}
-
-const EMPTY_FORM: OperatorFormState = {
+const EMPTY_FORM: OperatorFormValues = {
   name: '',
   email: '',
   password: '',
@@ -75,7 +73,7 @@ function operatorLabel(operator: ApiUser): string {
 
 export function AdminOperators() {
   const [draftQuery, setDraftQuery] = useState('');
-  const [query, setQuery] = useState('');
+  const query = useDebouncedValue(draftQuery);
   const [activeFilter, setActiveFilter] = useState('');
   const [sort, setSort] = useState('createdAt');
   const [order, setOrder] = useState<'asc' | 'desc'>('desc');
@@ -83,8 +81,12 @@ export function AdminOperators() {
 
   const [mode, setMode] = useState<DialogMode>(null);
   const [selected, setSelected] = useState<ApiUser | null>(null);
-  const [form, setForm] = useState<OperatorFormState>(EMPTY_FORM);
-  const [isSaving, setIsSaving] = useState(false);
+  const form = useForm<OperatorFormValues>({
+    resolver: zodResolver(createOperatorFormSchema(mode === 'create' ? 'create' : 'edit')),
+    mode: 'onTouched',
+    defaultValues: EMPTY_FORM,
+  });
+  const formErrors = form.formState.errors;
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<ApiUser | null>(null);
 
@@ -119,13 +121,13 @@ export function AdminOperators() {
     id ? (areas.find((area) => area.id === id)?.name ?? 'Assigned area') : 'No area';
   const centerName = (id: string | null) =>
     id ? (centers.find((center) => center.id === id)?.name ?? 'Assigned center') : 'No center';
-  const centerOptions = form.serviceAreaId
-    ? centers.filter((center) => center.serviceAreaId === form.serviceAreaId)
+  const centerOptions = form.watch('serviceAreaId')
+    ? centers.filter((center) => center.serviceAreaId === form.watch('serviceAreaId'))
     : centers;
 
   function openCreate(): void {
     setSelected(null);
-    setForm(EMPTY_FORM);
+    form.reset(EMPTY_FORM);
     setMode('create');
   }
 
@@ -136,7 +138,7 @@ export function AdminOperators() {
 
   function openEdit(operator: ApiUser): void {
     setSelected(operator);
-    setForm({
+    form.reset({
       name: '',
       email: '',
       password: '',
@@ -148,35 +150,26 @@ export function AdminOperators() {
     setMode('edit');
   }
 
-  function applySearch(event: FormEvent<HTMLFormElement>): void {
-    event.preventDefault();
-    setQuery(draftQuery.trim());
-    setPage(1);
-  }
-
-  async function save(): Promise<void> {
-    setIsSaving(true);
+  async function save(values: OperatorFormValues): Promise<void> {
     try {
+      // 01... input is normalized to E.164 only at the API boundary.
+      const phone = normalizeBangladeshPhone(values.phone);
       if (mode === 'create') {
-        if (!form.name.trim() || !form.email.trim() || form.password.length < 8) {
-          toast.error('Name, email and a password of at least 8 characters are required.');
-          return;
-        }
         await createOperatorAccount({
-          name: form.name.trim(),
-          email: form.email.trim(),
-          password: form.password,
-          ...(form.phone.trim() ? { phone: form.phone.trim() } : {}),
-          ...(form.serviceAreaId ? { serviceAreaId: form.serviceAreaId } : {}),
-          ...(form.recyclingCenterId ? { recyclingCenterId: form.recyclingCenterId } : {}),
+          name: values.name.trim(),
+          email: values.email.trim(),
+          password: values.password,
+          ...(phone ? { phone } : {}),
+          ...(values.serviceAreaId ? { serviceAreaId: values.serviceAreaId } : {}),
+          ...(values.recyclingCenterId ? { recyclingCenterId: values.recyclingCenterId } : {}),
         });
         toast.success('Operator account created');
       } else if (mode === 'edit' && selected) {
         await updateOperator(selected.id, {
-          phone: form.phone.trim() ? form.phone.trim() : null,
-          serviceAreaId: form.serviceAreaId ? form.serviceAreaId : null,
-          recyclingCenterId: form.recyclingCenterId ? form.recyclingCenterId : null,
-          isActive: form.isActive,
+          phone: phone ? phone : null,
+          serviceAreaId: values.serviceAreaId ? values.serviceAreaId : null,
+          recyclingCenterId: values.recyclingCenterId ? values.recyclingCenterId : null,
+          isActive: values.isActive,
         });
         toast.success('Operator updated');
       }
@@ -184,8 +177,6 @@ export function AdminOperators() {
       resource.reload();
     } catch (cause) {
       toast.error(cause instanceof ApiError ? cause.message : 'The operator could not be saved.');
-    } finally {
-      setIsSaving(false);
     }
   }
 
@@ -250,8 +241,10 @@ export function AdminOperators() {
       <ListToolbar>
         <ListSearchForm
           value={draftQuery}
-          onChange={setDraftQuery}
-          onSubmit={applySearch}
+          onChange={(value) => {
+            setDraftQuery(value);
+            setPage(1);
+          }}
           placeholder="Search by phone or auth user id"
           ariaLabel="Search operators"
         />
@@ -523,12 +516,13 @@ export function AdminOperators() {
                       </label>
                       <Input
                         id="operator-name"
-                        value={form.name}
                         maxLength={120}
-                        onChange={(event) =>
-                          setForm((previous) => ({ ...previous, name: event.target.value }))
-                        }
+                        aria-invalid={formErrors.name ? true : undefined}
+                        {...form.register('name')}
                       />
+                      {formErrors.name ? (
+                        <p className="text-xs text-destructive">{formErrors.name.message}</p>
+                      ) : null}
                     </div>
                     <div className="grid gap-2">
                       <label htmlFor="operator-email" className="text-sm font-medium">
@@ -537,11 +531,12 @@ export function AdminOperators() {
                       <Input
                         id="operator-email"
                         type="email"
-                        value={form.email}
-                        onChange={(event) =>
-                          setForm((previous) => ({ ...previous, email: event.target.value }))
-                        }
+                        aria-invalid={formErrors.email ? true : undefined}
+                        {...form.register('email')}
                       />
+                      {formErrors.email ? (
+                        <p className="text-xs text-destructive">{formErrors.email.message}</p>
+                      ) : null}
                     </div>
                     <div className="grid gap-2">
                       <label htmlFor="operator-password" className="text-sm font-medium">
@@ -551,27 +546,29 @@ export function AdminOperators() {
                         id="operator-password"
                         type="password"
                         minLength={8}
-                        value={form.password}
-                        onChange={(event) =>
-                          setForm((previous) => ({ ...previous, password: event.target.value }))
-                        }
+                        aria-invalid={formErrors.password ? true : undefined}
+                        {...form.register('password')}
                       />
+                      {formErrors.password ? (
+                        <p className="text-xs text-destructive">{formErrors.password.message}</p>
+                      ) : null}
                     </div>
                   </>
                 ) : null}
 
                 <div className="grid gap-2">
                   <label htmlFor="operator-phone" className="text-sm font-medium">
-                    Phone
+                    Phone number
                   </label>
                   <Input
                     id="operator-phone"
-                    value={form.phone}
-                    placeholder="+8801700000000"
-                    onChange={(event) =>
-                      setForm((previous) => ({ ...previous, phone: event.target.value }))
-                    }
+                    placeholder="01700000000"
+                    aria-invalid={formErrors.phone ? true : undefined}
+                    {...form.register('phone')}
                   />
+                  {formErrors.phone ? (
+                    <p className="text-xs text-destructive">{formErrors.phone.message}</p>
+                  ) : null}
                 </div>
 
                 <div className="grid gap-2">
@@ -580,14 +577,9 @@ export function AdminOperators() {
                   </label>
                   <Select
                     id="operator-area"
-                    value={form.serviceAreaId}
-                    onChange={(event) =>
-                      setForm((previous) => ({
-                        ...previous,
-                        serviceAreaId: event.target.value,
-                        recyclingCenterId: '',
-                      }))
-                    }
+                    {...form.register('serviceAreaId', {
+                      onChange: () => form.setValue('recyclingCenterId', ''),
+                    })}
                   >
                     <option value="">No service area</option>
                     {areas.map((area) => (
@@ -602,16 +594,7 @@ export function AdminOperators() {
                   <label htmlFor="operator-center" className="text-sm font-medium">
                     Recycling center
                   </label>
-                  <Select
-                    id="operator-center"
-                    value={form.recyclingCenterId}
-                    onChange={(event) =>
-                      setForm((previous) => ({
-                        ...previous,
-                        recyclingCenterId: event.target.value,
-                      }))
-                    }
-                  >
+                  <Select id="operator-center" {...form.register('recyclingCenterId')}>
                     <option value="">No recycling center</option>
                     {centerOptions.map((center) => (
                       <option key={center.id} value={center.id}>
@@ -619,7 +602,7 @@ export function AdminOperators() {
                       </option>
                     ))}
                   </Select>
-                  {form.serviceAreaId && centerOptions.length === 0 ? (
+                  {form.watch('serviceAreaId') && centerOptions.length === 0 ? (
                     <p className="text-xs text-muted-foreground">
                       No recycling centers are registered in this service area yet.
                     </p>
@@ -633,16 +616,12 @@ export function AdminOperators() {
                     </label>
                     <Select
                       id="operator-active"
-                      value={form.isActive ? 'active' : 'inactive'}
-                      onChange={(event) =>
-                        setForm((previous) => ({
-                          ...previous,
-                          isActive: event.target.value === 'active',
-                        }))
-                      }
+                      {...form.register('isActive', {
+                        setValueAs: (value) => value === 'true',
+                      })}
                     >
-                      <option value="active">Active</option>
-                      <option value="inactive">Inactive</option>
+                      <option value="true">Active</option>
+                      <option value="false">Inactive</option>
                     </Select>
                   </div>
                 ) : null}
@@ -653,12 +632,16 @@ export function AdminOperators() {
                   type="button"
                   variant="outline"
                   onClick={() => setMode(null)}
-                  disabled={isSaving}
+                  disabled={form.formState.isSubmitting}
                 >
                   Cancel
                 </Button>
-                <Button type="button" onClick={() => void save()} disabled={isSaving}>
-                  {isSaving
+                <Button
+                  type="button"
+                  onClick={() => void form.handleSubmit(save)()}
+                  disabled={form.formState.isSubmitting}
+                >
+                  {form.formState.isSubmitting
                     ? 'Saving…'
                     : mode === 'create'
                       ? 'Create operator'

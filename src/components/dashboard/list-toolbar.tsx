@@ -1,8 +1,7 @@
 'use client';
 
 import { Search } from 'lucide-react';
-import type { FormEvent, ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
+import type { ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
@@ -20,25 +19,27 @@ export function ListToolbar({
   return <div className={cn('mb-4 grid min-w-0 gap-2 sm:gap-3', className)}>{children}</div>;
 }
 
-/** Search form with an inset icon and a button that can never overlap the input. */
+/**
+ * Live search form with an inset icon. Results update while typing (the list
+ * debounces the value), so there is no redundant submit button; pressing
+ * Enter keeps the accessible form semantics without reloading the page.
+ */
 export function ListSearchForm({
   value,
   onChange,
-  onSubmit,
   placeholder,
   ariaLabel,
   className,
 }: {
   value: string;
   onChange: (value: string) => void;
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   placeholder: string;
   ariaLabel: string;
   className?: string;
 }) {
   return (
     <form
-      onSubmit={onSubmit}
+      onSubmit={(event) => event.preventDefault()}
       role="search"
       className={cn('flex w-full min-w-0 items-center gap-2', className)}
     >
@@ -52,12 +53,10 @@ export function ListSearchForm({
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
           aria-label={ariaLabel}
+          maxLength={120}
           className="pl-9"
         />
       </div>
-      <Button type="submit" variant="secondary" className="shrink-0">
-        Search
-      </Button>
     </form>
   );
 }

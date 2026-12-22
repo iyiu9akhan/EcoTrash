@@ -6,15 +6,18 @@ function Toaster(props: ToasterProps) {
   return (
     <Sonner
       theme="light"
-      position="top-right"
-      richColors
-      closeButton
+      position="top-center"
+      offset={16}
+      visibleToasts={2}
+      duration={3200}
       toastOptions={{
         classNames: {
           toast:
-            'group rounded-xl border border-border bg-card text-card-foreground shadow-lg font-sans',
-          title: 'font-semibold',
-          description: 'text-muted-foreground',
+            'group rounded-xl border border-border/80 bg-card/95 px-4 py-2.5 text-sm text-card-foreground shadow-xs backdrop-blur-sm font-sans',
+          title: 'text-sm font-medium leading-snug',
+          description: 'text-xs text-muted-foreground',
+          success: 'border-primary/25',
+          error: 'border-destructive/30 text-destructive',
           actionButton: 'rounded-md bg-primary text-primary-foreground',
           cancelButton: 'rounded-md bg-muted text-muted-foreground',
         },

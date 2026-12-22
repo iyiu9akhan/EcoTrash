@@ -1,9 +1,11 @@
 'use client';
 
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   ArrowLeft,
   CalendarClock,
   CheckCircle2,
+  Recycle,
   RefreshCw,
   Scale,
   Wallet,
@@ -11,6 +13,7 @@ import {
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
+import { useFieldArray, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { DashboardError, DashboardLoading } from '@/components/dashboard/feedback';
 import { ImageUploadField, type UploadedImageValue } from '@/components/dashboard/image-upload-field';
@@ -26,6 +29,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError } from '@/lib/api-client';
 import {
@@ -36,12 +40,20 @@ import {
   todayInDhaka,
 } from '@/lib/format';
 import {
+  createRecyclingFormSchema,
+  type RecyclingFormValues,
+} from '@/lib/form-schemas';
+import { formatBangladeshPhoneForDisplay } from '@/lib/phone';
+import {
   collectOperatorRequest,
+  completeOperatorRequest,
   getOperatorRequest,
   scheduleOperatorRequest,
+  updateOperatorRecycling,
 } from '@/lib/operator';
 import { PICKUP_TIME_SLOT_LABELS, requestStatusLabel } from '@/lib/requests';
 import { useApiResource } from '@/lib/use-api-resource';
+import { useActiveRecyclingCenters } from '@/lib/use-catalog';
 
 export function OperatorRequestDetail({
   requestId,
@@ -66,6 +78,29 @@ export function OperatorRequestDetail({
   const [proof, setProof] = useState<UploadedImageValue | null | undefined>(undefined);
   const [notes, setNotes] = useState('');
   const [isCollecting, setIsCollecting] = useState(false);
+
+  const centersResource = useActiveRecyclingCenters();
+  const activeCenters = centersResource.data ?? [];
+
+  const [recyclingOpen, setRecyclingOpen] = useState(false);
+  const recyclingForm = useForm<RecyclingFormValues>({
+    resolver: zodResolver(
+      createRecyclingFormSchema(
+        request?.items.map((item) => ({
+          categoryId: item.categoryId,
+          categoryName: item.categoryName,
+        })) ?? [],
+      ),
+    ),
+    mode: 'onTouched',
+    defaultValues: { recyclingCenterId: '', items: [] },
+  });
+  const { fields: recyclingFields } = useFieldArray({
+    control: recyclingForm.control,
+    name: 'items',
+  });
+  const recyclingErrors = recyclingForm.formState.errors;
+  const [isCompleting, setIsCompleting] = useState(false);
 
   if (resource.isLoading && !request) {
     return <DashboardLoading label="Loading the assigned request…" rows={4} />;
@@ -108,6 +143,85 @@ export function OperatorRequestDetail({
     setProof(undefined);
     setNotes('');
     setCollectOpen(true);
+  }
+
+  function openRecycling(): void {
+    if (!request) {
+      return;
+    }
+    recyclingForm.reset({
+      recyclingCenterId: request.recyclingCenterId ?? '',
+      items: request.items.map((item) => ({
+        categoryId: item.categoryId,
+        actualWeightKg: item.actualWeightKg !== null ? String(item.actualWeightKg) : '',
+        recyclableWeightKg:
+          item.recyclableWeightKg !== null ? String(item.recyclableWeightKg) : '0',
+        nonRecyclableWeightKg:
+          item.nonRecyclableWeightKg !== null
+            ? String(item.nonRecyclableWeightKg)
+            : item.actualWeightKg !== null
+              ? String(item.actualWeightKg)
+              : '0',
+        recyclingCenterId: item.recyclingCenterId ?? '',
+        processingNotes: item.processingNotes ?? '',
+        processingStatus: item.processingStatus,
+      })),
+    });
+    setRecyclingOpen(true);
+  }
+
+  async function saveRecycling(values: RecyclingFormValues): Promise<void> {
+    if (!request) {
+      return;
+    }
+
+    const items = values.items.map((row) => {
+      const trimmedNotes = row.processingNotes.trim();
+      return {
+        categoryId: row.categoryId,
+        actualWeightKg: Number(row.actualWeightKg),
+        recyclableWeightKg: Number(row.recyclableWeightKg),
+        nonRecyclableWeightKg: Number(row.nonRecyclableWeightKg),
+        ...(row.recyclingCenterId ? { recyclingCenterId: row.recyclingCenterId } : {}),
+        ...(trimmedNotes ? { processingNotes: trimmedNotes } : {}),
+        processingStatus: row.processingStatus,
+      };
+    });
+
+    try {
+      const { request: updated } = await updateOperatorRecycling(request.id, {
+        ...(values.recyclingCenterId
+          ? { recyclingCenterId: values.recyclingCenterId }
+          : {}),
+        items,
+      });
+      resource.setData({ request: updated });
+      setRecyclingOpen(false);
+      toast.success('Recycling records saved');
+    } catch (cause) {
+      toast.error(
+        cause instanceof ApiError ? cause.message : 'Recycling records could not be saved.',
+      );
+    }
+  }
+
+  async function handleComplete(): Promise<void> {
+    if (!request) {
+      return;
+    }
+
+    setIsCompleting(true);
+    try {
+      const { request: updated } = await completeOperatorRequest(request.id);
+      resource.setData({ request: updated });
+      toast.success('Request marked as completed');
+    } catch (cause) {
+      toast.error(
+        cause instanceof ApiError ? cause.message : 'The request could not be completed.',
+      );
+    } finally {
+      setIsCompleting(false);
+    }
   }
 
   async function handleSchedule(): Promise<void> {
@@ -217,6 +331,27 @@ export function OperatorRequestDetail({
               Capture collection
             </Button>
           ) : null}
+          {canOperate && request.canProcessRecycling ? (
+            <>
+              <Button type="button" variant="secondary" onClick={openRecycling}>
+                <Recycle aria-hidden="true" />
+                Record recycling
+              </Button>
+              <Button
+                type="button"
+                onClick={() => void handleComplete()}
+                disabled={!request.canComplete || isCompleting}
+                title={
+                  request.canComplete
+                    ? 'Complete this request'
+                    : 'All items must be PROCESSED before completing'
+                }
+              >
+                <CheckCircle2 aria-hidden="true" />
+                {isCompleting ? 'Completing…' : 'Complete request'}
+              </Button>
+            </>
+          ) : null}
         </div>
       </div>
 
@@ -258,7 +393,15 @@ export function OperatorRequestDetail({
                         {item.actualWeightKg !== null
                           ? ` · ${item.actualWeightKg} kg actual`
                           : ''}
+                        {item.recyclableWeightKg !== null && item.nonRecyclableWeightKg !== null
+                          ? ` · ${item.recyclableWeightKg} kg recyclable / ${item.nonRecyclableWeightKg} kg non-recyclable (${item.processingStatus})`
+                          : ''}
                       </p>
+                      {item.processingNotes ? (
+                        <p className="mt-2 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+                          {item.processingNotes}
+                        </p>
+                      ) : null}
                       {item.wasteImage ? (
                         <a
                           href={item.wasteImage}
@@ -369,6 +512,33 @@ export function OperatorRequestDetail({
             )}
           </Panel>
 
+          {request.recyclingSummary ? (
+            <Panel
+              title="Recycling summary"
+              description="Recyclable vs non-recyclable weights and processing progress."
+            >
+              <dl className="grid gap-3 sm:grid-cols-2">
+                <DetailRow label="Recyclable weight">
+                  {request.recyclingSummary.recyclableWeightKg} kg
+                </DetailRow>
+                <DetailRow label="Non-recyclable weight">
+                  {request.recyclingSummary.nonRecyclableWeightKg} kg
+                </DetailRow>
+                <DetailRow label="Recycling center">
+                  {request.recyclingCenter
+                    ? `${request.recyclingCenter.name} (${request.recyclingCenter.code})`
+                    : 'Assigned per item'}
+                </DetailRow>
+                {request.recyclingSummary.totalCount !== undefined ? (
+                  <DetailRow label="Items processed">
+                    {request.recyclingSummary.processedCount ?? 0} of{' '}
+                    {request.recyclingSummary.totalCount}
+                  </DetailRow>
+                ) : null}
+              </dl>
+            </Panel>
+          ) : null}
+
           {request.status === 'AWAITING_PAYMENT' ? (
             <section
               aria-label="Payment due"
@@ -396,7 +566,9 @@ export function OperatorRequestDetail({
               </DetailRow>
               <DetailRow label="Address">{request.pickupAddress}</DetailRow>
               <DetailRow label="Contact phone">
-                {request.contactPhone ?? request.customer?.phone ?? 'Not provided'}
+                {formatBangladeshPhoneForDisplay(
+                  request.contactPhone ?? request.customer?.phone,
+                ) || 'Not provided'}
               </DetailRow>
               <DetailRow label="Customer">
                 {request.customer?.name ?? 'Customer'}
@@ -592,6 +764,221 @@ export function OperatorRequestDetail({
             >
               <CheckCircle2 aria-hidden="true" />
               {isCollecting ? 'Saving…' : 'Save collection & fee'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={recyclingOpen} onOpenChange={setRecyclingOpen}>
+        <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Record recycling breakdown</DialogTitle>
+            <DialogDescription>
+              Split each material&apos;s actual collected weight into recyclable and
+              non-recyclable weights. All materials must be marked PROCESSED before completing
+              the request.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-2">
+            <label htmlFor="default-recycling-center" className="text-sm font-medium">
+              Default recycling center (optional)
+            </label>
+            <Select
+              id="default-recycling-center"
+              value={defaultCenterId}
+              onChange={(event) => setDefaultCenterId(event.target.value)}
+            >
+              <option value="">Select an active recycling center</option>
+              {activeCenters.map((center) => (
+                <option key={center.id} value={center.id}>
+                  {center.name} ({center.code})
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <div className="grid gap-4">
+            {request.items.map((item) => {
+              const row = recyclingRows[item.categoryId];
+              if (!row) {
+                return null;
+              }
+              return (
+                <div
+                  key={item.categoryId}
+                  className="grid gap-3 rounded-xl border border-border/70 p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-semibold">{item.categoryName}</p>
+                    <Select
+                      aria-label={`${item.categoryName} processing status`}
+                      value={row.processingStatus}
+                      onChange={(event) =>
+                        setRecyclingRows((prev) => ({
+                          ...prev,
+                          [item.categoryId]: {
+                            ...row,
+                            processingStatus: event.target.value as 'PENDING' | 'PROCESSED',
+                          },
+                        }))
+                      }
+                      className="h-8 w-36"
+                    >
+                      <option value="PENDING">PENDING</option>
+                      <option value="PROCESSED">PROCESSED</option>
+                    </Select>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="grid gap-1">
+                      <label
+                        htmlFor={`rec-actual-${item.categoryId}`}
+                        className="text-xs font-medium text-muted-foreground"
+                      >
+                        Actual (kg)
+                      </label>
+                      <Input
+                        id={`rec-actual-${item.categoryId}`}
+                        type="number"
+                        inputMode="decimal"
+                        min="0.001"
+                        step="0.001"
+                        value={row.actualWeightKg}
+                        onChange={(event) =>
+                          setRecyclingRows((prev) => ({
+                            ...prev,
+                            [item.categoryId]: { ...row, actualWeightKg: event.target.value },
+                          }))
+                        }
+                      />
+                    </div>
+                    <div className="grid gap-1">
+                      <label
+                        htmlFor={`rec-recyclable-${item.categoryId}`}
+                        className="text-xs font-medium text-muted-foreground"
+                      >
+                        Recyclable (kg)
+                      </label>
+                      <Input
+                        id={`rec-recyclable-${item.categoryId}`}
+                        type="number"
+                        inputMode="decimal"
+                        min="0"
+                        step="0.001"
+                        value={row.recyclableWeightKg}
+                        onChange={(event) =>
+                          setRecyclingRows((prev) => ({
+                            ...prev,
+                            [item.categoryId]: {
+                              ...row,
+                              recyclableWeightKg: event.target.value,
+                            },
+                          }))
+                        }
+                      />
+                    </div>
+                    <div className="grid gap-1">
+                      <label
+                        htmlFor={`rec-nonrecyclable-${item.categoryId}`}
+                        className="text-xs font-medium text-muted-foreground"
+                      >
+                        Non-recyclable (kg)
+                      </label>
+                      <Input
+                        id={`rec-nonrecyclable-${item.categoryId}`}
+                        type="number"
+                        inputMode="decimal"
+                        min="0"
+                        step="0.001"
+                        value={row.nonRecyclableWeightKg}
+                        onChange={(event) =>
+                          setRecyclingRows((prev) => ({
+                            ...prev,
+                            [item.categoryId]: {
+                              ...row,
+                              nonRecyclableWeightKg: event.target.value,
+                            },
+                          }))
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid gap-1">
+                      <label
+                        htmlFor={`rec-center-${item.categoryId}`}
+                        className="text-xs font-medium text-muted-foreground"
+                      >
+                        Recycling center (optional)
+                      </label>
+                      <Select
+                        id={`rec-center-${item.categoryId}`}
+                        value={row.recyclingCenterId}
+                        onChange={(event) =>
+                          setRecyclingRows((prev) => ({
+                            ...prev,
+                            [item.categoryId]: {
+                              ...row,
+                              recyclingCenterId: event.target.value,
+                            },
+                          }))
+                        }
+                      >
+                        <option value="">Use default / none</option>
+                        {activeCenters.map((center) => (
+                          <option key={center.id} value={center.id}>
+                            {center.name} ({center.code})
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                    <div className="grid gap-1">
+                      <label
+                        htmlFor={`rec-notes-${item.categoryId}`}
+                        className="text-xs font-medium text-muted-foreground"
+                      >
+                        Processing notes (optional)
+                      </label>
+                      <Input
+                        id={`rec-notes-${item.categoryId}`}
+                        maxLength={1000}
+                        placeholder="Sorted, baled, contamination notes…"
+                        value={row.processingNotes}
+                        onChange={(event) =>
+                          setRecyclingRows((prev) => ({
+                            ...prev,
+                            [item.categoryId]: {
+                              ...row,
+                              processingNotes: event.target.value,
+                            },
+                          }))
+                        }
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setRecyclingOpen(false)}
+              disabled={isSavingRecycling}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={() => void handleSaveRecycling()}
+              disabled={isSavingRecycling}
+            >
+              <Recycle aria-hidden="true" />
+              {isSavingRecycling ? 'Saving…' : 'Save recycling records'}
             </Button>
           </DialogFooter>
         </DialogContent>

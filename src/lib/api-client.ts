@@ -18,11 +18,15 @@ export const API_ROUTES = {
   collectionRequests: '/api/collection-requests',
   operatorCollectionRequests: '/api/operator/collection-requests',
   payments: '/api/payments',
+  paymentSslcommerzSession: '/api/payments/sslcommerz/session',
   operators: '/api/admin/operators',
   adminOverview: '/api/admin/overview',
   adminCollectionRequests: '/api/admin/collection-requests',
+  analytics: '/api/analytics',
   uploadSignature: '/api/uploads/signature',
   uploadComplete: '/api/uploads/complete',
+  assistantChat: '/api/v1/assistant/chat',
+  notifications: '/api/notifications',
 } as const;
 
 export interface ApiServiceArea {
@@ -223,6 +227,12 @@ function sendRequest(path: string, init: RequestInit, token: string): Promise<Re
 
 /** Typed fetch wrapper that attaches `Authorization: Bearer <token>`. */
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  // Absolute API paths only: a relative or empty segment would resolve against
+  // the current page (e.g. /items//api/v1/assistant/chat) instead of the API.
+  if (!path.startsWith('/api/') || path.startsWith('//')) {
+    throw new ApiError(0, 'INVALID_API_PATH', 'API path must start with /api/');
+  }
+
   const initial = await resolveAccessToken();
   if (!initial.token) {
     throw initial.error ?? new ApiError(401, 'UNAUTHENTICATED', 'Sign in to continue');

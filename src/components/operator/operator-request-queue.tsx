@@ -4,7 +4,7 @@ import { ClipboardList, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { DashboardEmpty, DashboardError, DashboardLoading } from '@/components/dashboard/feedback';
-import { ListFilters, ListToolbar } from '@/components/dashboard/list-toolbar';
+import { ListFilters, ListSearchForm, ListToolbar } from '@/components/dashboard/list-toolbar';
 import {
   MobileRecordCard,
   MobileRecordField,
@@ -25,15 +25,21 @@ import {
 import { formatBdt, formatDhakaDate, formatDhakaDateTime } from '@/lib/format';
 import { listOperatorRequests } from '@/lib/operator';
 import { REQUEST_STATUSES, requestStatusLabel } from '@/lib/requests';
+import { useActiveServiceAreas } from '@/lib/use-catalog';
 import { useApiResource } from '@/lib/use-api-resource';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 
 const PAGE_SIZE = 10;
 
 export function OperatorRequestQueue() {
+  const [draftQuery, setDraftQuery] = useState('');
+  const query = useDebouncedValue(draftQuery);
   const [status, setStatus] = useState('');
+  const [areaId, setAreaId] = useState('');
   const [sort, setSort] = useState('createdAt');
   const [order, setOrder] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(1);
+  const areasResource = useActiveServiceAreas();
 
   const resource = useApiResource(
     (signal) =>
@@ -42,13 +48,17 @@ export function OperatorRequestQueue() {
           page,
           limit: PAGE_SIZE,
           ...(status ? { status: status as (typeof REQUEST_STATUSES)[number] } : {}),
+          ...(query ? { q: query } : {}),
+          ...(areaId ? { serviceAreaId: areaId } : {}),
           sort: sort as 'createdAt' | 'updatedAt' | 'scheduledAt' | 'preferredDate',
           order,
         },
         signal,
       ),
-    `operator-requests:${status}:${sort}:${order}:${page}`,
+    `operator-requests:${query}:${status}:${areaId}:${sort}:${order}:${page}`,
   );
+
+  const areas = areasResource.data ?? [];
 
   const requests = resource.data?.requests ?? [];
   const pagination = resource.data?.pagination;
@@ -74,6 +84,15 @@ export function OperatorRequestQueue() {
       />
 
       <ListToolbar>
+        <ListSearchForm
+          value={draftQuery}
+          onChange={(value) => {
+            setDraftQuery(value);
+            setPage(1);
+          }}
+          placeholder="Search request number, customer, phone or address"
+          ariaLabel="Search your assigned requests"
+        />
         <ListFilters>
           <Select
             aria-label="Filter by status"
@@ -88,6 +107,22 @@ export function OperatorRequestQueue() {
             {REQUEST_STATUSES.map((value) => (
               <option key={value} value={value}>
                 {requestStatusLabel(value)}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label="Filter by service area"
+            value={areaId}
+            onChange={(event) => {
+              setAreaId(event.target.value);
+              setPage(1);
+            }}
+            className="w-full sm:w-48"
+          >
+            <option value="">All service areas</option>
+            {areas.map((area) => (
+              <option key={area.id} value={area.id}>
+                {area.name}
               </option>
             ))}
           </Select>
@@ -127,11 +162,17 @@ export function OperatorRequestQueue() {
       ) : requests.length === 0 ? (
         <DashboardEmpty
           icon={ClipboardList}
-          title={status ? 'No assigned requests with this status' : 'No assigned requests yet'}
+          title={
+            query || status || areaId
+              ? 'No assigned requests match'
+              : 'No assigned requests yet'
+          }
           description={
-            status
-              ? 'Try another status filter or clear it to see every assigned pickup.'
-              : 'Pickups appear here once an administrator approves a request and assigns it to you.'
+            query
+              ? 'Try a shorter search term or clear the filters to see every assigned pickup.'
+              : status || areaId
+                ? 'Try another filter or clear it to see every assigned pickup.'
+                : 'Pickups appear here once an administrator approves a request and assigns it to you.'
           }
         />
       ) : (

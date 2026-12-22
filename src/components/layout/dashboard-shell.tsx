@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Home, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { BrandMark } from '@/components/brand-mark';
 import { AccountMenu } from '@/components/layout/account-menu';
+import { NotificationBell } from '@/components/layout/notification-bell';
 import { FadeIn } from '@/components/motion/fade-in';
 import { Button } from '@/components/ui/button';
 import {
@@ -262,6 +263,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </h1>
             </div>
 
+            <NotificationBell enabled={Boolean(user)} role={user?.role} />
             <AccountMenu />
           </header>
 

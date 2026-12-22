@@ -22,6 +22,8 @@ export interface OperatorCollectionRequest extends ApiCollectionRequest {
   operatorAssignedAt: string | null;
   canSchedule: boolean;
   canCollect: boolean;
+  canProcessRecycling: boolean;
+  canComplete: boolean;
 }
 
 export interface OperatorSummary {
@@ -40,6 +42,8 @@ export interface OperatorRequestListParams {
   page?: number;
   limit?: number;
   status?: RequestStatus | '';
+  q?: string;
+  serviceAreaId?: string;
   sort?: 'createdAt' | 'updatedAt' | 'scheduledAt' | 'preferredDate';
   order?: 'asc' | 'desc';
 }
@@ -76,6 +80,8 @@ export function listOperatorRequests(
       page: params.page,
       limit: params.limit,
       status: params.status,
+      q: params.q,
+      serviceAreaId: params.serviceAreaId,
       sort: params.sort,
       order: params.order,
     }),
@@ -130,5 +136,39 @@ export function collectOperatorRequest(
   return apiFetch(
     `${API_ROUTES.operatorCollectionRequests}/${encodeURIComponent(requestId)}/collect`,
     { method: 'POST', body: JSON.stringify(input) },
+  );
+}
+
+export interface RecyclingItemInput {
+  categoryId: string;
+  actualWeightKg?: number;
+  recyclableWeightKg: number;
+  nonRecyclableWeightKg: number;
+  recyclingCenterId?: string;
+  processingNotes?: string;
+  processingStatus: 'PENDING' | 'PROCESSED';
+}
+
+export interface UpdateRecyclingInput {
+  recyclingCenterId?: string;
+  items: RecyclingItemInput[];
+}
+
+export function updateOperatorRecycling(
+  requestId: string,
+  input: UpdateRecyclingInput,
+): Promise<{ request: OperatorCollectionRequest }> {
+  return apiFetch(
+    `${API_ROUTES.operatorCollectionRequests}/${encodeURIComponent(requestId)}/recycling`,
+    { method: 'PATCH', body: JSON.stringify(input) },
+  );
+}
+
+export function completeOperatorRequest(
+  requestId: string,
+): Promise<{ request: OperatorCollectionRequest }> {
+  return apiFetch(
+    `${API_ROUTES.operatorCollectionRequests}/${encodeURIComponent(requestId)}/complete`,
+    { method: 'POST', body: JSON.stringify({}) },
   );
 }

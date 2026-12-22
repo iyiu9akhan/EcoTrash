@@ -4,6 +4,7 @@ import { RefreshCw, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { DashboardEmpty, DashboardError, DashboardLoading } from './feedback';
+import { ListFilters, ListSearchForm, ListToolbar } from './list-toolbar';
 import { MobileRecordCard, MobileRecordField, MobileRecordList } from './mobile-record-card';
 import { DashboardPageHeader } from './page-header';
 import { PaymentStatusBadge } from './status-badge';
@@ -25,16 +26,38 @@ import {
   paymentStatusLabel,
 } from '@/lib/requests';
 import { useApiResource } from '@/lib/use-api-resource';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 
 const PAGE_SIZE = 10;
 
+const SORT_OPTIONS = [
+  { value: 'createdAt', label: 'Created' },
+  { value: 'paidAt', label: 'Paid' },
+  { value: 'amount', label: 'Amount' },
+  { value: 'status', label: 'Status' },
+] as const;
+
 export function PaymentList() {
+  const [draftQuery, setDraftQuery] = useState('');
+  const query = useDebouncedValue(draftQuery);
   const [status, setStatus] = useState('');
+  const [sort, setSort] = useState('createdAt');
+  const [order, setOrder] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(1);
   const resource = useApiResource(
     (signal) =>
-      listPayments({ page, limit: PAGE_SIZE, ...(status ? { status } : {}) }, signal),
-    `payments:${status}:${page}`,
+      listPayments(
+        {
+          page,
+          limit: PAGE_SIZE,
+          ...(status ? { status } : {}),
+          ...(query ? { q: query } : {}),
+          sort,
+          order,
+        },
+        signal,
+      ),
+    `payments:${query}:${status}:${sort}:${order}:${page}`,
   );
   // Requests the operator has weighed and billed but that are not paid yet.
   // This is what the "payment due" call to action on a request links to.
@@ -86,22 +109,39 @@ export function PaymentList() {
         </section>
       ) : null}
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
-          <label
-            htmlFor="payment-status-filter"
-            className="shrink-0 text-sm font-medium text-muted-foreground"
+      <ListToolbar>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <ListSearchForm
+            value={draftQuery}
+            onChange={(value) => {
+              setDraftQuery(value);
+              setPage(1);
+            }}
+            placeholder="Search transaction, provider or reference"
+            ariaLabel="Search your payments"
+            className="min-w-0 flex-1"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={resource.reload}
+            disabled={resource.isLoading}
+            className="shrink-0"
           >
-            Status
-          </label>
+            <RefreshCw aria-hidden="true" />
+            Refresh
+          </Button>
+        </div>
+        <ListFilters>
           <Select
-            id="payment-status-filter"
+            aria-label="Filter by status"
             value={status}
             onChange={(event) => {
               setStatus(event.target.value);
               setPage(1);
             }}
-            className="h-9 w-full min-w-0 sm:w-40"
+            className="w-full sm:w-40"
           >
             <option value="">All statuses</option>
             {PAYMENT_STATUSES.map((value) => (
@@ -110,18 +150,35 @@ export function PaymentList() {
               </option>
             ))}
           </Select>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={resource.reload}
-          disabled={resource.isLoading}
-        >
-          <RefreshCw aria-hidden="true" />
-          Refresh
-        </Button>
-      </div>
+          <Select
+            aria-label="Sort by"
+            value={sort}
+            onChange={(event) => {
+              setSort(event.target.value);
+              setPage(1);
+            }}
+            className="w-full sm:w-40"
+          >
+            {SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                Sort: {option.label}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label="Sort direction"
+            value={order}
+            onChange={(event) => {
+              setOrder(event.target.value as 'asc' | 'desc');
+              setPage(1);
+            }}
+            className="w-full sm:w-32"
+          >
+            <option value="desc">Descending</option>
+            <option value="asc">Ascending</option>
+          </Select>
+        </ListFilters>
+      </ListToolbar>
 
       {resource.isLoading ? (
         <DashboardLoading label="Loading your payment history…" rows={4} />
@@ -130,11 +187,13 @@ export function PaymentList() {
       ) : payments.length === 0 ? (
         <DashboardEmpty
           icon={Wallet}
-          title={status ? 'No payments with this status' : 'No payments yet'}
+          title={query || status ? 'No payments match' : 'No payments yet'}
           description={
-            status
-              ? 'Try another status filter or clear it to see every payment.'
-              : 'Payments appear here once a collection has been weighed and billed.'
+            query
+              ? 'Try a shorter search term or clear it to see every payment.'
+              : status
+                ? 'Try another status filter or clear it to see every payment.'
+                : 'Payments appear here once a collection has been weighed and billed.'
           }
         />
       ) : (

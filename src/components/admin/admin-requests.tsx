@@ -2,7 +2,7 @@
 
 import { ClipboardList, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { DashboardEmpty, DashboardError, DashboardLoading } from '@/components/dashboard/feedback';
 import { ListFilters, ListSearchForm, ListToolbar } from '@/components/dashboard/list-toolbar';
 import { MobileRecordCard, MobileRecordField, MobileRecordList } from '@/components/dashboard/mobile-record-card';
@@ -23,6 +23,7 @@ import { listAdminCollectionRequests, listServiceAreas } from '@/lib/admin';
 import { formatBdt, formatDhakaDate } from '@/lib/format';
 import { REQUEST_STATUSES, requestStatusLabel } from '@/lib/requests';
 import { useApiResource } from '@/lib/use-api-resource';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 
 const PAGE_SIZE = 10;
 
@@ -37,7 +38,7 @@ const SORT_OPTIONS = [
 
 export function AdminRequests() {
   const [draftQuery, setDraftQuery] = useState('');
-  const [query, setQuery] = useState('');
+  const query = useDebouncedValue(draftQuery);
   const [status, setStatus] = useState('');
   const [areaId, setAreaId] = useState('');
   const [sort, setSort] = useState('createdAt');
@@ -69,12 +70,6 @@ export function AdminRequests() {
   const requests = resource.data?.requests ?? [];
   const areas = areasResource.data?.serviceAreas ?? [];
 
-  function applySearch(event: FormEvent<HTMLFormElement>): void {
-    event.preventDefault();
-    setQuery(draftQuery.trim());
-    setPage(1);
-  }
-
   return (
     <div>
       <DashboardPageHeader
@@ -98,8 +93,10 @@ export function AdminRequests() {
       <ListToolbar>
         <ListSearchForm
           value={draftQuery}
-          onChange={setDraftQuery}
-          onSubmit={applySearch}
+          onChange={(value) => {
+            setDraftQuery(value);
+            setPage(1);
+          }}
           placeholder="Search request number, customer, phone or address"
           ariaLabel="Search collection requests"
         />

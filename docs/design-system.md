@@ -100,6 +100,18 @@ data.
   `ADDRESS_PLACEHOLDERS`.
 - English copy is the default; no translation framework is introduced yet.
 
+## Charts
+
+- Recharts components live under `src/components/charts`. Every chart is
+  wrapped in `ChartFrame`, which owns the heading, description, loading
+  skeleton, error retry and an honest empty state.
+- Series colors come from the `--chart-1` … `--chart-5` tokens; never raw hex.
+- The chart surface is exposed with a text alternative that summarizes the
+  plotted values, and Recharts' accessibility layer stays enabled for keyboard
+  exploration.
+- Aggregations come from `GET /api/analytics`, which the server scopes by role.
+  Never render placeholder or invented values when a series is empty.
+
 ## Environment contract
 
 `src/lib/env.ts` reads only public build-time values:

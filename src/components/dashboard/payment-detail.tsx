@@ -2,12 +2,15 @@
 
 import { ArrowLeft, Wallet } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import { DashboardError, DashboardLoading } from './feedback';
 import { DetailRow, Panel } from './panel';
 import { PaymentStatusBadge } from './status-badge';
 import { Button } from '@/components/ui/button';
+import { ApiError } from '@/lib/api-client';
 import { formatBdt, formatDhakaDateTime } from '@/lib/format';
-import { getPayment } from '@/lib/requests';
+import { createSslcommerzSession, getPayment } from '@/lib/requests';
 import { useApiResource } from '@/lib/use-api-resource';
 
 export function PaymentDetail({ paymentId }: { paymentId: string }) {
@@ -15,7 +18,25 @@ export function PaymentDetail({ paymentId }: { paymentId: string }) {
     (signal) => getPayment(paymentId, signal),
     `payment:${paymentId}`,
   );
+  const [isRetrying, setIsRetrying] = useState(false);
   const payment = resource.data?.payment;
+
+  async function handleRetryPayment(): Promise<void> {
+    if (!payment?.request) {
+      return;
+    }
+
+    setIsRetrying(true);
+    try {
+      const { gatewayUrl } = await createSslcommerzSession(payment.request.id);
+      window.location.assign(gatewayUrl);
+    } catch (cause) {
+      toast.error(
+        cause instanceof ApiError ? cause.message : 'Unable to start a new payment session.',
+      );
+      setIsRetrying(false);
+    }
+  }
 
   if (resource.isLoading && !payment) {
     return <DashboardLoading label="Loading your payment…" rows={3} />;
@@ -63,9 +84,19 @@ export function PaymentDetail({ paymentId }: { paymentId: string }) {
               The collection is billed but this payment has not been completed.
             </p>
           </div>
-          <Button asChild size="sm" variant="outline">
-            <Link href={`/dashboard/requests/${payment.request.id}`}>View request &amp; fee</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild size="sm" variant="outline">
+              <Link href={`/dashboard/requests/${payment.request.id}`}>View request &amp; fee</Link>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => void handleRetryPayment()}
+              disabled={isRetrying}
+            >
+              {isRetrying ? 'Redirecting…' : 'Retry payment'}
+            </Button>
+          </div>
         </div>
       ) : null}
 
@@ -76,6 +107,9 @@ export function PaymentDetail({ paymentId }: { paymentId: string }) {
             <DetailRow label="Currency">{payment.currency}</DetailRow>
             <DetailRow label="Status">{payment.status}</DetailRow>
             <DetailRow label="Provider">{payment.provider ?? 'Not recorded'}</DetailRow>
+            <DetailRow label="Transaction id">
+              {payment.transactionId ?? 'Not recorded'}
+            </DetailRow>
             <DetailRow label="Provider payment id">
               {payment.providerPaymentId ?? 'Not recorded'}
             </DetailRow>

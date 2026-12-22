@@ -4,6 +4,7 @@ import { ClipboardList, Plus, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { DashboardEmpty, DashboardError, DashboardLoading } from './feedback';
+import { ListFilters, ListSearchForm, ListToolbar } from './list-toolbar';
 import { MobileRecordCard, MobileRecordField, MobileRecordList } from './mobile-record-card';
 import { DashboardPageHeader } from './page-header';
 import { RequestStatusBadge } from './status-badge';
@@ -24,19 +25,40 @@ import {
   requestStatusLabel,
 } from '@/lib/requests';
 import { useApiResource } from '@/lib/use-api-resource';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 
 const PAGE_SIZE = 10;
 
+const SORT_OPTIONS = [
+  { value: 'createdAt', label: 'Submitted' },
+  { value: 'preferredDate', label: 'Preferred pickup' },
+  { value: 'estimatedTotal', label: 'Estimate' },
+  { value: 'finalAmount', label: 'Final fee' },
+  { value: 'status', label: 'Status' },
+  { value: 'updatedAt', label: 'Last update' },
+] as const;
+
 export function RequestList() {
+  const [draftQuery, setDraftQuery] = useState('');
+  const query = useDebouncedValue(draftQuery);
   const [status, setStatus] = useState('');
+  const [sort, setSort] = useState('createdAt');
+  const [order, setOrder] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(1);
   const resource = useApiResource(
     (signal) =>
       listCollectionRequests(
-        { page, limit: PAGE_SIZE, ...(status ? { status } : {}) },
+        {
+          page,
+          limit: PAGE_SIZE,
+          ...(status ? { status } : {}),
+          ...(query ? { q: query } : {}),
+          sort,
+          order,
+        },
         signal,
       ),
-    `requests:${status}:${page}`,
+    `requests:${query}:${status}:${sort}:${order}:${page}`,
   );
 
   const requests = resource.data?.requests ?? [];
@@ -49,31 +71,46 @@ export function RequestList() {
         title="My requests"
         description="Every pickup request you have submitted, with its live status and saved estimate."
         actions={
-          <Button asChild>
-            <Link href="/dashboard/requests/new">
-              <Plus aria-hidden="true" />
-              New request
-            </Link>
-          </Button>
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={resource.reload}
+              disabled={resource.isLoading}
+            >
+              <RefreshCw aria-hidden="true" />
+              Refresh
+            </Button>
+            <Button asChild>
+              <Link href="/dashboard/requests/new">
+                <Plus aria-hidden="true" />
+                New request
+              </Link>
+            </Button>
+          </>
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
-          <label
-            htmlFor="request-status-filter"
-            className="shrink-0 text-sm font-medium text-muted-foreground"
-          >
-            Status
-          </label>
+      <ListToolbar>
+        <ListSearchForm
+          value={draftQuery}
+          onChange={(value) => {
+            setDraftQuery(value);
+            setPage(1);
+          }}
+          placeholder="Search request number, address or material"
+          ariaLabel="Search your collection requests"
+        />
+        <ListFilters>
           <Select
-            id="request-status-filter"
+            aria-label="Filter by status"
             value={status}
             onChange={(event) => {
               setStatus(event.target.value);
               setPage(1);
             }}
-            className="h-9 w-full min-w-0 sm:w-44"
+            className="w-full sm:w-44"
           >
             <option value="">All statuses</option>
             {REQUEST_STATUSES.map((value) => (
@@ -82,18 +119,35 @@ export function RequestList() {
               </option>
             ))}
           </Select>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={resource.reload}
-          disabled={resource.isLoading}
-        >
-          <RefreshCw aria-hidden="true" />
-          Refresh
-        </Button>
-      </div>
+          <Select
+            aria-label="Sort by"
+            value={sort}
+            onChange={(event) => {
+              setSort(event.target.value);
+              setPage(1);
+            }}
+            className="w-full sm:w-44"
+          >
+            {SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                Sort: {option.label}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label="Sort direction"
+            value={order}
+            onChange={(event) => {
+              setOrder(event.target.value as 'asc' | 'desc');
+              setPage(1);
+            }}
+            className="w-full sm:w-32"
+          >
+            <option value="desc">Descending</option>
+            <option value="asc">Ascending</option>
+          </Select>
+        </ListFilters>
+      </ListToolbar>
 
       {resource.isLoading ? (
         <DashboardLoading label="Loading your pickup requests…" rows={4} />
@@ -102,11 +156,13 @@ export function RequestList() {
       ) : requests.length === 0 ? (
         <DashboardEmpty
           icon={ClipboardList}
-          title={status ? 'No requests with this status' : 'No pickup requests yet'}
+          title={query || status ? 'No requests match' : 'No pickup requests yet'}
           description={
-            status
-              ? 'Try another status filter or clear it to see every request.'
-              : 'Submit your first pickup request and it will appear here with its estimate and status.'
+            query
+              ? 'Try a shorter search term or clear it to see every request.'
+              : status
+                ? 'Try another status filter or clear it to see every request.'
+                : 'Submit your first pickup request and it will appear here with its estimate and status.'
           }
           action={
             <Button asChild size="sm">

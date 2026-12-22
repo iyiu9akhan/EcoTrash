@@ -1,7 +1,7 @@
 'use client';
 
 import { MoreHorizontal, Pencil, Plus, Recycle, RefreshCw, Trash2 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { DashboardEmpty, DashboardError, DashboardLoading } from '@/components/dashboard/feedback';
 import { ListFilters, ListSearchForm, ListToolbar } from '@/components/dashboard/list-toolbar';
@@ -45,7 +45,9 @@ import {
 import { ApiError } from '@/lib/api-client';
 import type { ApiRecyclingCenter } from '@/lib/catalog';
 import { formatDhakaDateTime } from '@/lib/format';
+import { normalizeBangladeshPhone } from '@/lib/phone';
 import { useApiResource } from '@/lib/use-api-resource';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 
 const PAGE_SIZE = 10;
 
@@ -77,7 +79,7 @@ const EMPTY_FORM: CenterFormState = {
 
 export function AdminCenters() {
   const [draftQuery, setDraftQuery] = useState('');
-  const [query, setQuery] = useState('');
+  const query = useDebouncedValue(draftQuery);
   const [activeFilter, setActiveFilter] = useState('');
   const [areaFilter, setAreaFilter] = useState('');
   const [sort, setSort] = useState('name');
@@ -158,12 +160,6 @@ export function AdminCenters() {
     setMode('edit');
   }
 
-  function applySearch(event: FormEvent<HTMLFormElement>): void {
-    event.preventDefault();
-    setQuery(draftQuery.trim());
-    setPage(1);
-  }
-
   function toggleCategory(categoryId: string, checked: boolean): void {
     setForm((previous) => ({
       ...previous,
@@ -185,6 +181,9 @@ export function AdminCenters() {
       return;
     }
 
+    // 01... input is normalized to E.164 only at the API boundary.
+    const contactPhone = normalizeBangladeshPhone(form.contactPhone);
+
     setIsSaving(true);
     try {
       if (mode === 'create') {
@@ -195,7 +194,7 @@ export function AdminCenters() {
           address: form.address.trim(),
           acceptedCategoryIds: form.acceptedCategoryIds,
           isActive: form.isActive,
-          ...(form.contactPhone.trim() ? { contactPhone: form.contactPhone.trim() } : {}),
+          ...(contactPhone ? { contactPhone } : {}),
           ...(form.contactEmail.trim() ? { contactEmail: form.contactEmail.trim() } : {}),
           ...(capacity !== null ? { capacityKgPerDay: capacity } : {}),
         });
@@ -208,7 +207,7 @@ export function AdminCenters() {
           address: form.address.trim(),
           acceptedCategoryIds: form.acceptedCategoryIds,
           isActive: form.isActive,
-          contactPhone: form.contactPhone.trim() ? form.contactPhone.trim() : null,
+          contactPhone: contactPhone ? contactPhone : null,
           contactEmail: form.contactEmail.trim() ? form.contactEmail.trim() : null,
           capacityKgPerDay: capacity,
         });
@@ -286,8 +285,10 @@ export function AdminCenters() {
       <ListToolbar>
         <ListSearchForm
           value={draftQuery}
-          onChange={setDraftQuery}
-          onSubmit={applySearch}
+          onChange={(value) => {
+            setDraftQuery(value);
+            setPage(1);
+          }}
           placeholder="Search by name, code or address"
           ariaLabel="Search recycling centers"
         />
@@ -650,7 +651,7 @@ export function AdminCenters() {
                     <Input
                       id="center-phone"
                       value={form.contactPhone}
-                      placeholder="+8801700000000"
+                      placeholder="01700000000"
                       onChange={(event) =>
                         setForm((previous) => ({ ...previous, contactPhone: event.target.value }))
                       }

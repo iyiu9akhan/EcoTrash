@@ -1,7 +1,7 @@
 'use client';
 
 import { MapPinned, MoreHorizontal, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { DashboardEmpty, DashboardError, DashboardLoading } from '@/components/dashboard/feedback';
 import { ListFilters, ListSearchForm, ListToolbar } from '@/components/dashboard/list-toolbar';
@@ -45,6 +45,7 @@ import { ApiError } from '@/lib/api-client';
 import type { ApiServiceArea } from '@/lib/catalog';
 import { formatDhakaDateTime } from '@/lib/format';
 import { useApiResource } from '@/lib/use-api-resource';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 
 const PAGE_SIZE = 10;
 
@@ -61,7 +62,7 @@ const EMPTY_FORM: AreaFormState = { name: '', code: '', description: '', isActiv
 
 export function AdminServiceAreas() {
   const [draftQuery, setDraftQuery] = useState('');
-  const [query, setQuery] = useState('');
+  const query = useDebouncedValue(draftQuery);
   const [activeFilter, setActiveFilter] = useState('');
   const [sort, setSort] = useState('name');
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
@@ -112,12 +113,6 @@ export function AdminServiceAreas() {
       isActive: area.isActive,
     });
     setMode('edit');
-  }
-
-  function applySearch(event: FormEvent<HTMLFormElement>): void {
-    event.preventDefault();
-    setQuery(draftQuery.trim());
-    setPage(1);
   }
 
   async function save(): Promise<void> {
@@ -213,8 +208,10 @@ export function AdminServiceAreas() {
       <ListToolbar>
         <ListSearchForm
           value={draftQuery}
-          onChange={setDraftQuery}
-          onSubmit={applySearch}
+          onChange={(value) => {
+            setDraftQuery(value);
+            setPage(1);
+          }}
           placeholder="Search by name or code"
           ariaLabel="Search service areas"
         />

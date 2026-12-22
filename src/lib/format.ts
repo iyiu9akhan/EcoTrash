@@ -10,6 +10,10 @@ const bdtCompactFormatter = new Intl.NumberFormat('en-BD', {
   maximumFractionDigits: 1,
 });
 
+const kgFormatter = new Intl.NumberFormat('en-BD', {
+  maximumFractionDigits: 3,
+});
+
 const dhakaTimeZone = 'Asia/Dhaka';
 
 const dhakaDateFormatter = new Intl.DateTimeFormat('en-BD', {
@@ -60,6 +64,14 @@ export function formatBdtCompact(amount: number): string {
     return `${BDT}0`;
   }
   return `${BDT}${bdtCompactFormatter.format(amount)}`;
+}
+
+/** Formatted weight in kilograms, e.g. `12.5 kg`. */
+export function formatKg(amount: number): string {
+  if (!Number.isFinite(amount)) {
+    return '0 kg';
+  }
+  return `${kgFormatter.format(amount)} kg`;
 }
 
 function toDate(value: Date | string | number): Date | null {

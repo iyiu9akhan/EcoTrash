@@ -2,13 +2,15 @@
 
 import Image from 'next/image';
 import { Loader2, Trash2, Upload } from 'lucide-react';
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { IMAGE_UPLOAD_ACCEPT, uploadImage, type ImageUploadPurpose } from '@/lib/uploads';
 
 export interface UploadedImageValue {
   publicId: string;
   url: string;
+  /** Present while a selected file is staged locally and not uploaded yet. */
+  file?: File;
 }
 
 interface ImageUploadFieldProps {
@@ -21,6 +23,11 @@ interface ImageUploadFieldProps {
   onChange: (value: UploadedImageValue | null | undefined) => void;
   disabled?: boolean;
   hint?: string;
+  /**
+   * Stage the selected file as a local object-URL preview instead of uploading
+   * immediately. The owner uploads and persists it when its form is saved.
+   */
+  deferUpload?: boolean;
 }
 
 /**
@@ -35,11 +42,32 @@ export function ImageUploadField({
   onChange,
   disabled = false,
   hint,
+  deferUpload = false,
 }: ImageUploadFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const draftUrlRef = useRef<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isBusy = disabled || isUploading;
+
+  // A staged object URL is only a preview; release it when the value is
+  // replaced by a persisted image or when the field unmounts.
+  useEffect(() => {
+    if (!value?.file && draftUrlRef.current) {
+      URL.revokeObjectURL(draftUrlRef.current);
+      draftUrlRef.current = null;
+    }
+  }, [value]);
+
+  useEffect(
+    () => () => {
+      if (draftUrlRef.current) {
+        URL.revokeObjectURL(draftUrlRef.current);
+        draftUrlRef.current = null;
+      }
+    },
+    [],
+  );
 
   async function handleFile(event: ChangeEvent<HTMLInputElement>): Promise<void> {
     const file = event.target.files?.[0];
@@ -49,6 +77,17 @@ export function ImageUploadField({
     }
 
     setError(null);
+
+    if (deferUpload) {
+      if (draftUrlRef.current) {
+        URL.revokeObjectURL(draftUrlRef.current);
+      }
+      const url = URL.createObjectURL(file);
+      draftUrlRef.current = url;
+      onChange({ publicId: '', url, file });
+      return;
+    }
+
     setIsUploading(true);
     try {
       const uploaded = await uploadImage(
@@ -112,7 +151,13 @@ export function ImageUploadField({
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => onChange(null)}
+              onClick={() => {
+                if (draftUrlRef.current) {
+                  URL.revokeObjectURL(draftUrlRef.current);
+                  draftUrlRef.current = null;
+                }
+                onChange(null);
+              }}
               disabled={isBusy}
             >
               <Trash2 aria-hidden="true" />
@@ -123,6 +168,11 @@ export function ImageUploadField({
       </div>
 
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+      {deferUpload && value?.file ? (
+        <p className="text-xs text-muted-foreground">
+          Preview only · the image uploads when you save.
+        </p>
+      ) : null}
       {error ? <p className="text-xs font-medium text-destructive">{error}</p> : null}
     </div>
   );

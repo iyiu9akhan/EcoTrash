@@ -20,9 +20,11 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError } from '@/lib/api-client';
 import { formatBdt, formatDhakaDate, formatDhakaDateTime } from '@/lib/format';
+import { formatBangladeshPhoneForDisplay } from '@/lib/phone';
 import {
   PICKUP_TIME_SLOT_LABELS,
   cancelCollectionRequest,
+  createSslcommerzSession,
   getCollectionRequest,
   isRequestCancellable,
   requestStatusLabel,
@@ -37,7 +39,25 @@ export function RequestDetail({ requestId }: { requestId: string }) {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
+  const [isInitiatingPayment, setIsInitiatingPayment] = useState(false);
   const request = resource.data?.request;
+
+  async function handleStartPayment(): Promise<void> {
+    if (!request) {
+      return;
+    }
+
+    setIsInitiatingPayment(true);
+    try {
+      const { gatewayUrl } = await createSslcommerzSession(request.id);
+      window.location.assign(gatewayUrl);
+    } catch (cause) {
+      toast.error(
+        cause instanceof ApiError ? cause.message : 'Unable to start the payment session.',
+      );
+      setIsInitiatingPayment(false);
+    }
+  }
 
   async function handleCancel(): Promise<void> {
     if (!request) {
@@ -136,20 +156,36 @@ export function RequestDetail({ requestId }: { requestId: string }) {
         </div>
       ) : null}
 
-      {request.status === 'AWAITING_PAYMENT' ? (
+      {request.status === 'AWAITING_PAYMENT' && request.paymentStatus !== 'PAID' ? (
         <div className="mt-5 flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-warning/35 bg-warning/10 px-4 py-3">
           <Wallet className="size-5 shrink-0 text-warning" aria-hidden="true" />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">Payment due</p>
+            <p className="text-sm font-semibold">
+              {request.paymentStatus === 'FAILED' ? 'Payment attempt failed' : 'Payment due'}
+            </p>
             <p className="text-xs text-muted-foreground">
               Your collection was weighed and the final fee is{' '}
-              {formatBdt(request.finalAmount ?? request.estimatedTotal)}. Complete the payment to
-              close this request.
+              {formatBdt(request.finalAmount ?? request.estimatedTotal)}. Complete the payment via
+              SSLCommerz to close this request.
             </p>
           </div>
-          <Button asChild size="sm">
-            <Link href="/dashboard/payments">View payment options</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild size="sm" variant="outline">
+              <Link href="/dashboard/payments">Payment history</Link>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => void handleStartPayment()}
+              disabled={isInitiatingPayment}
+            >
+              {isInitiatingPayment
+                ? 'Redirecting…'
+                : request.paymentStatus === 'FAILED'
+                  ? 'Retry payment'
+                  : 'Pay now'}
+            </Button>
+          </div>
         </div>
       ) : null}
 
@@ -173,6 +209,9 @@ export function RequestDetail({ requestId }: { requestId: string }) {
                         estimated
                         {item.actualWeightKg !== null
                           ? ` · ${item.actualWeightKg} kg actual`
+                          : ''}
+                        {item.recyclableWeightKg !== null && item.nonRecyclableWeightKg !== null
+                          ? ` · ${item.recyclableWeightKg} kg recyclable / ${item.nonRecyclableWeightKg} kg non-recyclable`
                           : ''}
                       </p>
                       {item.processingNotes ? (
@@ -304,7 +343,9 @@ export function RequestDetail({ requestId }: { requestId: string }) {
                   : 'Not available'}
               </DetailRow>
               <DetailRow label="Address">{request.pickupAddress}</DetailRow>
-              <DetailRow label="Contact phone">{request.contactPhone ?? 'Not provided'}</DetailRow>
+              <DetailRow label="Contact phone">
+                {formatBangladeshPhoneForDisplay(request.contactPhone) || 'Not provided'}
+              </DetailRow>
               <DetailRow label="Preferred date">
                 {request.preferredDate ? formatDhakaDate(request.preferredDate) : 'Not set'}
               </DetailRow>

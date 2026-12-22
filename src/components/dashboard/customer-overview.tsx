@@ -6,8 +6,17 @@ import { DashboardEmpty, DashboardError } from './feedback';
 import { DashboardPageHeader } from './page-header';
 import { Metric } from './panel';
 import { RequestStatusBadge } from './status-badge';
+import {
+  AnalyticsSnapshot,
+  MonthlyCollectionsChart,
+  MonthlyRevenueChart,
+  RecyclingSplitChart,
+  StatusDistributionChart,
+  WasteByCategoryChart,
+} from '@/components/charts/analytics-charts';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { getAnalytics } from '@/lib/analytics';
 import { formatBdt, formatDhakaDate } from '@/lib/format';
 import { getCustomerSummary, listCollectionRequests } from '@/lib/requests';
 import { useApiResource } from '@/lib/use-api-resource';
@@ -21,9 +30,14 @@ export function CustomerOverview() {
     (signal) => listCollectionRequests({ page: 1, limit: 4 }, signal),
     'dashboard-recent-requests',
   );
+  const analyticsResource = useApiResource(
+    (signal) => getAnalytics({}, signal),
+    'dashboard-analytics',
+  );
 
   const summary = summaryResource.data?.summary;
   const recent = recentResource.data?.requests ?? [];
+  const analytics = analyticsResource.data?.analytics;
 
   return (
     <div className="min-w-0">
@@ -79,6 +93,77 @@ export function CustomerOverview() {
           )}
         </div>
       )}
+
+      <section aria-labelledby="customer-analytics-heading" className="mt-8 min-w-0">
+        <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h3 id="customer-analytics-heading" className="text-base font-semibold">
+              Your impact
+            </h3>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Aggregated from your own collected weights and verified payments.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={analyticsResource.reload}
+            disabled={analyticsResource.isLoading}
+          >
+            Refresh analytics
+          </Button>
+        </div>
+
+        <AnalyticsSnapshot
+          summary={analytics?.summary}
+          isLoading={analyticsResource.isLoading}
+          error={analyticsResource.error}
+          onRetry={analyticsResource.reload}
+        />
+
+        {analyticsResource.error ? null : (
+          <div className="mt-5 grid min-w-0 gap-5 xl:grid-cols-2">
+            <StatusDistributionChart
+              data={analytics?.statusDistribution ?? []}
+              isLoading={analyticsResource.isLoading}
+              error={null}
+              onRetry={analyticsResource.reload}
+            />
+            <WasteByCategoryChart
+              data={analytics?.wasteByCategory ?? []}
+              isLoading={analyticsResource.isLoading}
+              error={null}
+              onRetry={analyticsResource.reload}
+            />
+            <MonthlyCollectionsChart
+              data={analytics?.monthlyCollections ?? []}
+              isLoading={analyticsResource.isLoading}
+              error={null}
+              onRetry={analyticsResource.reload}
+            />
+            <MonthlyRevenueChart
+              data={analytics?.monthlyRevenue ?? []}
+              isLoading={analyticsResource.isLoading}
+              error={null}
+              onRetry={analyticsResource.reload}
+            />
+            <RecyclingSplitChart
+              data={
+                analytics?.recyclingSplit ?? {
+                  collectedWeightKg: 0,
+                  recyclableWeightKg: 0,
+                  nonRecyclableWeightKg: 0,
+                  unclassifiedWeightKg: 0,
+                }
+              }
+              isLoading={analyticsResource.isLoading}
+              error={null}
+              onRetry={analyticsResource.reload}
+            />
+          </div>
+        )}
+      </section>
 
       <div className="mt-8 grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
         <section aria-labelledby="recent-requests-heading" className="min-w-0">

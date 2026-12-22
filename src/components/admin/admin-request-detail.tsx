@@ -38,6 +38,7 @@ import {
 } from '@/lib/admin';
 import { ApiError } from '@/lib/api-client';
 import { formatBdt, formatDhakaDate, formatDhakaDateTime } from '@/lib/format';
+import { formatBangladeshPhoneForDisplay } from '@/lib/phone';
 import { PICKUP_TIME_SLOT_LABELS, requestStatusLabel } from '@/lib/requests';
 import { useApiResource } from '@/lib/use-api-resource';
 
@@ -222,11 +223,24 @@ export function AdminRequestDetail({ requestId }: { requestId: string }) {
                         {item.actualWeightKg !== null
                           ? ` · ${item.actualWeightKg} kg actual`
                           : ''}
+                        {item.recyclableWeightKg !== null && item.nonRecyclableWeightKg !== null
+                          ? ` · ${item.recyclableWeightKg} kg recyclable / ${item.nonRecyclableWeightKg} kg non-recyclable`
+                          : ''}
+                      </p>
+                      {item.processingNotes ? (
+                        <p className="mt-2 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+                          {item.processingNotes}
+                        </p>
+                      ) : null}
+                    </div>
+                    <div className="text-right">
+                      <p className="font-semibold tabular-nums">
+                        {formatBdt(item.estimatedLineTotal)}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {item.processingStatus === 'PROCESSED' ? 'Processed' : 'Pending'}
                       </p>
                     </div>
-                    <p className="font-semibold tabular-nums">
-                      {formatBdt(item.estimatedLineTotal)}
-                    </p>
                   </div>
                 </li>
               ))}
@@ -239,6 +253,33 @@ export function AdminRequestDetail({ requestId }: { requestId: string }) {
             </div>
           </Panel>
 
+          {request.recyclingSummary ? (
+            <Panel
+              title="Recycling summary"
+              description="Verified recyclable and non-recyclable weight breakdown."
+            >
+              <dl className="grid gap-3 sm:grid-cols-2">
+                <DetailRow label="Recyclable weight">
+                  {request.recyclingSummary.recyclableWeightKg} kg
+                </DetailRow>
+                <DetailRow label="Non-recyclable weight">
+                  {request.recyclingSummary.nonRecyclableWeightKg} kg
+                </DetailRow>
+                <DetailRow label="Recycling center">
+                  {request.recyclingCenter
+                    ? `${request.recyclingCenter.name} (${request.recyclingCenter.code})`
+                    : 'Assigned per item'}
+                </DetailRow>
+                {request.recyclingSummary.totalCount !== undefined ? (
+                  <DetailRow label="Items processed">
+                    {request.recyclingSummary.processedCount ?? 0} of{' '}
+                    {request.recyclingSummary.totalCount}
+                  </DetailRow>
+                ) : null}
+              </dl>
+            </Panel>
+          ) : null}
+
           <Panel
             title="Pickup and customer"
             description="Customer identity is the snapshot stored with the request."
@@ -250,7 +291,9 @@ export function AdminRequestDetail({ requestId }: { requestId: string }) {
                   : 'Not available'}
               </DetailRow>
               <DetailRow label="Address">{request.pickupAddress}</DetailRow>
-              <DetailRow label="Contact phone">{request.contactPhone ?? 'Not provided'}</DetailRow>
+              <DetailRow label="Contact phone">
+                {formatBangladeshPhoneForDisplay(request.contactPhone) || 'Not provided'}
+              </DetailRow>
               <DetailRow label="Preferred date">
                 {request.preferredDate ? formatDhakaDate(request.preferredDate) : 'Not set'}
               </DetailRow>
@@ -264,7 +307,8 @@ export function AdminRequestDetail({ requestId }: { requestId: string }) {
                 {request.customer?.email ? ` · ${request.customer.email}` : ''}
               </DetailRow>
               <DetailRow label="Customer phone">
-                {request.customer?.phone ?? request.contactPhone ?? 'Not provided'}
+                {formatBangladeshPhoneForDisplay(request.customer?.phone ?? request.contactPhone) ||
+                  'Not provided'}
               </DetailRow>
               {request.instructions ? (
                 <DetailRow label="Instructions">{request.instructions}</DetailRow>

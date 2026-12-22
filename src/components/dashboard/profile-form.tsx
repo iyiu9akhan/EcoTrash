@@ -28,6 +28,8 @@ import {
   type UpdateProfileInput,
 } from '@/lib/api-client';
 import { authClient } from '@/lib/auth-client';
+import { isValidOptionalPhone, normalizeBangladeshPhone } from '@/lib/phone';
+import { uploadImage } from '@/lib/uploads';
 import { notifyCurrentUserUpdated, resolveAvatarUrl } from '@/lib/use-current-user';
 
 const profileSchema = z.object({
@@ -36,14 +38,22 @@ const profileSchema = z.object({
     .trim()
     .max(20, 'Keep the phone number under 20 characters.')
     .refine(
-      (value) => value === '' || /^\+?[1-9]\d{1,14}$/.test(value),
-      'Use a valid phone number, e.g. +8801700000000.',
+      isValidOptionalPhone,
+      'Enter a valid phone number in the 01XXXXXXXXX format.',
     ),
 });
 
 type ProfileValues = z.infer<typeof profileSchema>;
 
 type ImageState = UploadedImageValue | null | undefined;
+
+/** `null` and `undefined` both mean "no image" when nothing was saved yet. */
+function imageStateKey(value: ImageState): string {
+  if (value === undefined || value === null) {
+    return 'none';
+  }
+  return value.file ? `draft:${value.url}` : `${value.publicId || value.url}`;
+}
 
 function initials(name: string | undefined): string {
   if (!name) {
@@ -60,11 +70,11 @@ function initials(name: string | undefined): string {
 
 export function ProfileForm({ user }: { user: ApiUser }) {
   const { data: session } = authClient.useSession();
-  const [image, setImage] = useState<ImageState>(
-    user.profileImage
-      ? { publicId: user.profileImagePublicId ?? '', url: user.profileImage }
-      : undefined,
-  );
+  const initialImage: ImageState = user.profileImage
+    ? { publicId: user.profileImagePublicId ?? '', url: user.profileImage }
+    : undefined;
+  const [image, setImage] = useState<ImageState>(initialImage);
+  const [savedImage, setSavedImage] = useState<ImageState>(initialImage);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const form = useForm<ProfileValues>({
@@ -80,27 +90,45 @@ export function ProfileForm({ user }: { user: ApiUser }) {
 
   async function onSubmit(values: ProfileValues): Promise<void> {
     setSubmitError(null);
-    const phone = values.phone.trim();
+
+    // A locally staged file is uploaded only now, as part of the explicit save.
+    let resolvedImage = image;
+    if (image?.file) {
+      try {
+        const uploaded = await uploadImage(image.file, uploadPurpose);
+        resolvedImage = { publicId: uploaded.publicId, url: uploaded.secureUrl };
+        // Keep the uploaded URL if the profile save below fails, so retrying
+        // does not upload the same bytes again.
+        setImage(resolvedImage);
+      } catch (cause) {
+        setSubmitError(
+          cause instanceof Error ? cause.message : 'The image could not be uploaded.',
+        );
+        return;
+      }
+    }
+
+    const phone = normalizeBangladeshPhone(values.phone);
 
     const payload: UpdateProfileInput = { phone: phone ? phone : null };
-    if (image === null) {
+    if (resolvedImage === null) {
       payload.profileImage = null;
       payload.profileImagePublicId = null;
-    } else if (image) {
-      payload.profileImage = image.url;
-      if (image.publicId) {
-        payload.profileImagePublicId = image.publicId;
+    } else if (resolvedImage) {
+      payload.profileImage = resolvedImage.url;
+      if (resolvedImage.publicId) {
+        payload.profileImagePublicId = resolvedImage.publicId;
       }
     }
 
     try {
       const { user: updated } = await updateProfile(payload);
+      const nextImage: ImageState = updated.profileImage
+        ? { publicId: updated.profileImagePublicId ?? '', url: updated.profileImage }
+        : undefined;
       form.reset({ phone: updated.phone ?? '' });
-      setImage(
-        updated.profileImage
-          ? { publicId: updated.profileImagePublicId ?? '', url: updated.profileImage }
-          : undefined,
-      );
+      setImage(nextImage);
+      setSavedImage(nextImage);
       notifyCurrentUserUpdated();
       toast.success('Profile updated');
     } catch (cause) {
@@ -109,6 +137,9 @@ export function ProfileForm({ user }: { user: ApiUser }) {
       );
     }
   }
+
+  const hasUnsavedChanges =
+    form.formState.isDirty || imageStateKey(image) !== imageStateKey(savedImage);
 
   // Same precedence as the header/sidebar: saved custom image, then the
   // Google/OAuth picture. `image` is the local (possibly unsaved) copy.
@@ -176,12 +207,13 @@ export function ProfileForm({ user }: { user: ApiUser }) {
                       <Input
                         type="tel"
                         autoComplete="tel"
-                        placeholder="+8801700000000"
+                        placeholder="01700000000"
                         {...field}
+                        onBlur={field.onBlur}
                       />
                     </FormControl>
                     <FormDescription>
-                      Include the country code. Leave empty to remove the saved number.
+                      Enter 01XXXXXXXXX. Leave empty to remove the saved number.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
@@ -193,9 +225,10 @@ export function ProfileForm({ user }: { user: ApiUser }) {
                 <ImageUploadField
                   id="profile-image"
                   purpose={uploadPurpose}
-                  value={image ?? undefined}
+                  value={image}
                   onChange={setImage}
-                  hint="JPEG, PNG or WebP up to 2 MB."
+                  deferUpload
+                  hint="JPEG, PNG or WebP up to 2 MB. The image uploads when you save."
                 />
               </div>
 
@@ -209,7 +242,7 @@ export function ProfileForm({ user }: { user: ApiUser }) {
                 <Button
                   type="submit"
                   className="w-full sm:w-auto"
-                  disabled={form.formState.isSubmitting}
+                  disabled={form.formState.isSubmitting || !hasUnsavedChanges}
                 >
                   {form.formState.isSubmitting ? 'Saving…' : 'Save changes'}
                 </Button>

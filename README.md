@@ -32,14 +32,15 @@ there.
 | `npm run build`     | Production build                             |
 | `npm start`         | Production server on port 3000               |
 | `npm run typecheck` | Strict TypeScript check without emitting     |
+| `npm test`          | Node test runner for pure client logic       |
 | `npm run lint`      | ESLint (Next.js, React and hooks rules)       |
 | `npm run check`     | Typecheck, lint and production build         |
 
 ## UI foundation
 
 Tailwind CSS v4 (Turbopack loader), ShadCN-style design tokens, Radix
-primitives, Sonner toasts, React Hook Form + Zod helpers and a responsive
-dashboard shell live under `src/components`. BDT currency and Asia/Dhaka date
+primitives, Sonner toasts, React Hook Form + Zod helpers, Recharts
+visualisations and a responsive dashboard shell live under `src/components`. BDT currency and Asia/Dhaka date
 helpers are in `src/lib/format.ts`. See
 [`docs/design-system.md`](docs/design-system.md) for the palette, typography,
 spacing and component conventions.
@@ -64,17 +65,19 @@ spacing and component conventions.
 | `/`          | Public                              |
 | `/sign-in`   | Public - email/password or Google    |
 | `/sign-up`   | Public - always creates a CUSTOMER   |
-| `/dashboard` | Any signed-in user                  |
-| `/dashboard/requests` | CUSTOMER - own pickup requests |
+| `/dashboard` | Any signed-in user - customer impact dashboard or workspace overview |
+| `/dashboard/requests` | CUSTOMER - own pickup requests with search, filters, sorting and pagination |
 | `/dashboard/requests/new` | CUSTOMER - multi-section request form |
 | `/dashboard/requests/[requestId]` | CUSTOMER - own request detail, timeline and cancellation |
-| `/dashboard/payments` | CUSTOMER - own payment history |
+| `/dashboard/payments` | CUSTOMER - own payment history with search, filters, sorting and pagination |
 | `/dashboard/payments/[paymentId]` | CUSTOMER - own payment detail |
 | `/dashboard/profile` | Any signed-in user - own contact details and image |
-| `/operator`  | OPERATOR or ADMIN - queue KPIs and recent assignments |
-| `/operator/requests` | OPERATOR - assigned request queue (ADMIN can read) |
+| `/dashboard/assistant` | Any signed-in user - recycling assistant chat |
+| `/dashboard/notifications` | Any signed-in user - own notifications with read state |
+| `/operator`  | OPERATOR or ADMIN - queue KPIs, analytics charts and recent assignments |
+| `/operator/requests` | OPERATOR - assigned request queue with search, filters, sorting and pagination (ADMIN can read) |
 | `/operator/requests/[requestId]` | OPERATOR - schedule confirmation and collection capture |
-| `/admin`     | ADMIN only - platform overview and quick links |
+| `/admin`     | ADMIN only - platform overview, analytics charts and quick links |
 | `/admin/requests` | ADMIN - review, approve, reject and reassign pickup requests |
 | `/admin/requests/[requestId]` | ADMIN - request detail and assignment actions |
 | `/admin/categories` | ADMIN - waste category CRUD |
@@ -102,6 +105,36 @@ the server multiplies actual kg by the saved snapshots, persists the final BDT
 fee and moves the request to `AWAITING_PAYMENT`. The customer request and
 payment screens then show the actual weights, proof, final fee and a payment
 call to action.
+
+## Dashboards and analytics
+
+Each role dashboard reads `GET /api/analytics`, which the server scopes from
+the authenticated profile: customers see only their own requests, operators
+only their assigned ones, and admins the whole platform. Recharts renders the
+seven aggregation views (waste by category, recyclable split, monthly
+collections, verified monthly revenue, area totals, recycling-center
+performance and status distribution) with accessible labels, explicit
+loading/error states and honest empty states - no placeholder metrics.
+
+List screens combine free-text search, status/area filters, allowlisted sort
+fields and pagination. Search input is escaped into a RegExp on the server,
+sort fields are enum-validated, and every list keeps its ownership filter.
+
+## Recycling assistant and notifications
+
+`/dashboard/assistant` is a multi-turn chat over `POST /api/v1/assistant/chat`.
+The browser only sends the message and prior user/assistant turns; the server
+owns the Gemini key, model and strict system instruction. The UI shows a typing
+state, caps input at 2,000 characters, keeps the last 16 turns as context, and
+maps failures to friendly messages with a Retry action for recoverable
+errors. Raw server messages are never rendered.
+
+Notifications are fetched by polling `GET /api/notifications` (every 30
+seconds while the tab is visible, plus on focus) - no WebSockets. The header
+bell shows an unread badge and a quick sheet; `/dashboard/notifications` adds
+All/Unread filters, pagination, empty states and optimistic mark-as-read /
+mark-all-read actions. Both pages are available to every signed-in role and
+are backed by owner-scoped API queries.
 
 ## Local ports
 

@@ -1,18 +1,8 @@
-import { Cpu, GlassWater, Leaf, Newspaper, Package, Recycle, Wrench } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { CategoryImage } from '@/components/catalog/category-image';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { ApiWasteCategory } from '@/lib/catalog';
 import { formatBdt, formatDhakaDate } from '@/lib/format';
-
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
-  Plastic: Package,
-  'Paper & Cardboard': Newspaper,
-  Glass: GlassWater,
-  Metal: Wrench,
-  'E-Waste': Cpu,
-  'Organic Waste': Leaf,
-};
 
 interface CategoryCardProps {
   category: ApiWasteCategory;
@@ -20,20 +10,20 @@ interface CategoryCardProps {
 }
 
 /**
- * One card per live catalogue category. The image path from the API is not
- * rendered because the frontend does not ship those files yet; the icon is
- * purely decorative and falls back for unknown category names.
+ * One card per live catalogue category. Custom-uploaded images render through
+ * CategoryImage; when the API has no usable image the illustrated fallback is
+ * shown instead of a broken icon.
  */
 export function CategoryCard({ category, compact = false }: CategoryCardProps) {
-  const Icon = CATEGORY_ICONS[category.name] ?? Recycle;
-
   return (
     <Card className="min-w-0 gap-4">
       <CardHeader>
         <div className="flex items-start justify-between gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-secondary-foreground">
-            <Icon className="size-5" aria-hidden="true" />
-          </span>
+          <CategoryImage
+            src={category.image}
+            className="size-10 rounded-xl"
+            sizes="40px"
+          />
           <Badge variant="secondary">Active</Badge>
         </div>
         <CardTitle className="text-lg">{category.name}</CardTitle>
