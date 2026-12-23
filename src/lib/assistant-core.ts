@@ -26,6 +26,11 @@ export function toAssistantHistory(
 export interface AssistantErrorInfo {
   message: string;
   canRetry: boolean;
+  /**
+   * Server-provided backoff for rate limits. The chat UI keeps Retry and Send
+   * disabled for this many seconds; when absent the server did not say.
+   */
+  retryAfterSeconds?: number;
 }
 
 interface ErrorLike {
@@ -90,6 +95,7 @@ export function describeAssistantError(error: unknown): AssistantErrorInfo {
           ? `The assistant is busy right now. Try again in ${retryAfter} second${retryAfter === 1 ? '' : 's'}.`
           : 'The assistant is busy right now. Wait a moment and try again.',
       canRetry: true,
+      ...(retryAfter !== undefined ? { retryAfterSeconds: retryAfter } : {}),
     };
   }
 

@@ -19,9 +19,14 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { listAdminCollectionRequests, listServiceAreas } from '@/lib/admin';
+import { listAdminCollectionRequests, listOperators, listServiceAreas } from '@/lib/admin';
 import { formatBdt, formatDhakaDate } from '@/lib/format';
-import { REQUEST_STATUSES, requestStatusLabel } from '@/lib/requests';
+import {
+  PAYMENT_STATUSES,
+  REQUEST_STATUSES,
+  paymentStatusLabel,
+  requestStatusLabel,
+} from '@/lib/requests';
 import { useApiResource } from '@/lib/use-api-resource';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 
@@ -40,7 +45,9 @@ export function AdminRequests() {
   const [draftQuery, setDraftQuery] = useState('');
   const query = useDebouncedValue(draftQuery);
   const [status, setStatus] = useState('');
+  const [paymentStatus, setPaymentStatus] = useState('');
   const [areaId, setAreaId] = useState('');
+  const [operatorId, setOperatorId] = useState('');
   const [sort, setSort] = useState('createdAt');
   const [order, setOrder] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(1);
@@ -48,6 +55,10 @@ export function AdminRequests() {
   const areasResource = useApiResource(
     (signal) => listServiceAreas({ limit: 100, sort: 'name', order: 'asc' }, signal),
     'admin-request-area-options',
+  );
+  const operatorsResource = useApiResource(
+    (signal) => listOperators({ limit: 100, isActive: true, sort: 'createdAt', order: 'desc' }, signal),
+    'admin-request-operator-options',
   );
 
   const resource = useApiResource(
@@ -58,17 +69,20 @@ export function AdminRequests() {
           limit: PAGE_SIZE,
           ...(query ? { q: query } : {}),
           ...(status ? { status } : {}),
+          ...(paymentStatus ? { paymentStatus } : {}),
           ...(areaId ? { serviceAreaId: areaId } : {}),
+          ...(operatorId ? { operatorId } : {}),
           sort,
           order,
         },
         signal,
       ),
-    `admin-requests:${query}:${status}:${areaId}:${sort}:${order}:${page}`,
+    `admin-requests:${query}:${status}:${paymentStatus}:${areaId}:${operatorId}:${sort}:${order}:${page}`,
   );
 
   const requests = resource.data?.requests ?? [];
   const areas = areasResource.data?.serviceAreas ?? [];
+  const operators = operatorsResource.data?.operators ?? [];
 
   return (
     <div>
@@ -134,6 +148,38 @@ export function AdminRequests() {
             {areas.map((area) => (
               <option key={area.id} value={area.id}>
                 {area.name}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label="Filter by payment status"
+            value={paymentStatus}
+            onChange={(event) => {
+              setPaymentStatus(event.target.value);
+              setPage(1);
+            }}
+            className="w-full sm:w-40"
+          >
+            <option value="">All payment states</option>
+            {PAYMENT_STATUSES.map((value) => (
+              <option key={value} value={value}>
+                {paymentStatusLabel(value)}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label="Filter by operator"
+            value={operatorId}
+            onChange={(event) => {
+              setOperatorId(event.target.value);
+              setPage(1);
+            }}
+            className="w-full sm:w-48"
+          >
+            <option value="">All operators</option>
+            {operators.map((operator) => (
+              <option key={operator.id} value={operator.id}>
+                {operator.phone ?? `#${operator.id.slice(-6).toUpperCase()}`}
               </option>
             ))}
           </Select>

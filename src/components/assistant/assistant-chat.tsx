@@ -130,7 +130,13 @@ export function AssistantChat() {
   const [draft, setDraft] = useState('');
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<ChatFailure | null>(null);
+  // Server-provided rate-limit backoff. Both Retry and Send stay disabled
+  // until it expires, so a 429 cannot be spammed from the UI.
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+  const cooldownActive = cooldownSeconds > 0;
   const pendingRef = useRef(false);
+  const cooldownSecondsRef = useRef(0);
+  const cooldownDeadlineRef = useRef<number | null>(null);
   const requestRef = useRef<AbortController | null>(null);
   const nextIdRef = useRef(1);
   const listEndRef = useRef<HTMLDivElement | null>(null);
@@ -138,6 +144,30 @@ export function AssistantChat() {
   useEffect(() => {
     listEndRef.current?.scrollIntoView({ block: 'end' });
   }, [messages, pending]);
+
+  // The clock is read only inside this effect, keeping render pure. The
+  // deadline survives background-tab throttling, so the countdown cannot
+  // unlock Retry before the server's Retry-After actually elapsed.
+  useEffect(() => {
+    if (!cooldownActive) {
+      cooldownDeadlineRef.current = null;
+      return;
+    }
+
+    cooldownDeadlineRef.current ??= Date.now() + cooldownSecondsRef.current * 1000;
+
+    const tick = (): void => {
+      const remaining = Math.max(
+        0,
+        Math.ceil(((cooldownDeadlineRef.current ?? 0) - Date.now()) / 1000),
+      );
+      setCooldownSeconds(remaining);
+    };
+
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownActive]);
 
   useEffect(
     () => () => {
@@ -148,9 +178,10 @@ export function AssistantChat() {
 
   async function submit(rawText: string, baseMessages: ChatMessage[] = messages): Promise<void> {
     const text = rawText.trim();
-    // pendingRef is set synchronously, so Enter bursts and double clicks
-    // cannot start a second request before React re-renders.
-    if (text.length === 0 || pendingRef.current) {
+    // pendingRef is read synchronously and the cooldown is render state, so
+    // Enter bursts, double clicks and Retry spam cannot start a request before
+    // React re-renders or before a server-provided backoff expires.
+    if (text.length === 0 || pendingRef.current || cooldownActive) {
       return;
     }
 
@@ -192,6 +223,11 @@ export function AssistantChat() {
       // The submitted text stays in the box so it can be edited or retried.
       setDraft((current) => (current.trim().length > 0 ? current : text));
       setFailure({ message: info.message, canRetry: info.canRetry, text, base: baseMessages });
+      if (info.retryAfterSeconds !== undefined) {
+        cooldownSecondsRef.current = info.retryAfterSeconds;
+        cooldownDeadlineRef.current = null;
+        setCooldownSeconds(info.retryAfterSeconds);
+      }
     } finally {
       if (requestRef.current === controller) {
         requestRef.current = null;
@@ -217,7 +253,7 @@ export function AssistantChat() {
     setDraft('');
   }
 
-  const canSend = draft.trim().length > 0 && !pending;
+  const canSend = draft.trim().length > 0 && !pending && !cooldownActive;
 
   return (
     <div className="min-w-0">
@@ -250,7 +286,7 @@ export function AssistantChat() {
           aria-live="polite"
           aria-busy={pending}
           aria-label="Conversation with the recycling assistant"
-          className="min-h-[22rem] max-h-[55vh] flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:max-h-[60vh] sm:p-5"
+          className="min-h-[22rem] max-h-[55dvh] flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:max-h-[60dvh] sm:p-5"
         >
           {messages.length === 0 && !pending ? (
             <div className="mx-auto flex max-w-xl flex-col items-center gap-3 py-8 text-center">
@@ -273,6 +309,7 @@ export function AssistantChat() {
                     size="sm"
                     className="h-auto max-w-full py-2 text-left whitespace-normal"
                     onClick={() => void submit(suggestion, [])}
+                    disabled={pending || cooldownActive}
                   >
                     {suggestion}
                   </Button>
@@ -351,8 +388,9 @@ export function AssistantChat() {
               <div className="min-w-0">
                 <p className="text-sm text-destructive">{failure.message}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Your message is still in the box
-                  {failure.canRetry ? ' - retry it or edit it first.' : '.'}
+                  {cooldownActive
+                    ? `Your message is still in the box. Retry unlocks in ${cooldownSeconds}s.`
+                    : `Your message is still in the box${failure.canRetry ? ' - retry it or edit it first.' : '.'}`}
                 </p>
               </div>
               {failure.canRetry ? (
@@ -361,10 +399,10 @@ export function AssistantChat() {
                   variant="outline"
                   size="sm"
                   onClick={retry}
-                  disabled={pending}
+                  disabled={pending || cooldownActive}
                 >
                   <RotateCcw aria-hidden="true" />
-                  Retry
+                  {cooldownActive ? `Retry in ${cooldownSeconds}s` : 'Retry'}
                 </Button>
               ) : null}
             </div>
@@ -407,6 +445,7 @@ export function AssistantChat() {
               <p id="assistant-composer-hint" className="text-xs text-muted-foreground">
                 {draft.length}/{ASSISTANT_MAX_MESSAGE_LENGTH} · Enter sends, Shift+Enter adds
                 a line
+                {cooldownActive ? ` · Rate limited: retry in ${cooldownSeconds}s` : ''}
               </p>
               <Button type="submit" disabled={!canSend} aria-busy={pending}>
                 {pending ? (

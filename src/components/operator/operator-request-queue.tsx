@@ -27,6 +27,7 @@ import { listOperatorRequests } from '@/lib/operator';
 import { REQUEST_STATUSES, requestStatusLabel } from '@/lib/requests';
 import { useActiveServiceAreas } from '@/lib/use-catalog';
 import { useApiResource } from '@/lib/use-api-resource';
+import { useClampedPage } from '@/lib/use-clamped-page';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 
 const PAGE_SIZE = 10;
@@ -62,6 +63,7 @@ export function OperatorRequestQueue() {
 
   const requests = resource.data?.requests ?? [];
   const pagination = resource.data?.pagination;
+  useClampedPage(page, pagination?.pages, setPage);
 
   return (
     <div className="min-w-0">

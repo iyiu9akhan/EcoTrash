@@ -31,6 +31,14 @@ test('describeAssistantError maps retryable provider states without raw messages
     details: { retryAfterSeconds: 30 },
   });
   assert.match(withRetryAfter.message, /30 seconds/);
+  assert.equal(withRetryAfter.retryAfterSeconds, 30);
+  assert.equal(rateLimited.retryAfterSeconds, undefined);
+
+  const roundedRetryAfter = describeAssistantError({
+    status: 429,
+    details: { retryAfterSeconds: 12.2 },
+  });
+  assert.equal(roundedRetryAfter.retryAfterSeconds, 13);
 
   assert.equal(describeAssistantError({ status: 504 }).canRetry, true);
   assert.equal(describeAssistantError({ status: 502 }).canRetry, true);

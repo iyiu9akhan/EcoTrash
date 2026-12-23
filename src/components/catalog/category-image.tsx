@@ -12,6 +12,22 @@ interface CategoryImageProps {
 }
 
 /**
+ * Only sources Next Image can render safely: an absolute http(s) URL or a
+ * root-relative local asset. Anything else (empty, protocol-relative or
+ * malformed) falls back without firing a request.
+ */
+function isRenderableImageSrc(src: string | null | undefined): src is string {
+  if (!src) {
+    return false;
+  }
+  const value = src.trim();
+  if (value.startsWith('/')) {
+    return !value.startsWith('//');
+  }
+  return /^https?:\/\//i.test(value);
+}
+
+/**
  * Category thumbnail with an illustrated leaf fallback. A custom-uploaded
  * Cloudinary image renders when present; a missing or broken URL never shows
  * the browser's broken-image icon.
@@ -23,7 +39,7 @@ export function CategoryImage({
   sizes = '96px',
 }: CategoryImageProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const showImage = Boolean(src) && failedSrc !== src;
+  const showImage = isRenderableImageSrc(src) && failedSrc !== src;
 
   return (
     <span

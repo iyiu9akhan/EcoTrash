@@ -25,6 +25,7 @@ import {
   requestStatusLabel,
 } from '@/lib/requests';
 import { useApiResource } from '@/lib/use-api-resource';
+import { useClampedPage } from '@/lib/use-clamped-page';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 
 const PAGE_SIZE = 10;
@@ -63,6 +64,7 @@ export function RequestList() {
 
   const requests = resource.data?.requests ?? [];
   const pagination = resource.data?.pagination;
+  useClampedPage(page, pagination?.pages, setPage);
 
   return (
     <div>

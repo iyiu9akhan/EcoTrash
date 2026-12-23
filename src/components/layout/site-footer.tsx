@@ -114,7 +114,8 @@ export function SiteFooter() {
 
       <div className="border-t border-border/70">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <p>© {new Date().getFullYear()} EcoTrash. All rights reserved.</p>
+          {/* The year is clock-derived; suppress the once-a-year hydration edge. */}
+          <p suppressHydrationWarning>© {new Date().getFullYear()} EcoTrash. All rights reserved.</p>
           <p>Made for Dhaka, Bangladesh · English copy · BDT (৳)</p>
         </div>
       </div>

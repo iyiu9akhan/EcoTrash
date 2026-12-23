@@ -202,7 +202,7 @@ export function AdminRequestDetail({ requestId }: { requestId: string }) {
           <p className="font-medium text-destructive">
             Rejected {request.rejectedAt ? formatDhakaDateTime(request.rejectedAt) : ''}
           </p>
-          <p className="mt-0.5 text-muted-foreground">{request.rejectionReason}</p>
+          <p className="mt-0.5 break-words text-muted-foreground">{request.rejectionReason}</p>
         </div>
       ) : null}
 
@@ -371,7 +371,7 @@ export function AdminRequestDetail({ requestId }: { requestId: string }) {
                     {formatDhakaDateTime(event.changedAt)}
                   </p>
                   {event.note ? (
-                    <p className="mt-1 text-xs text-muted-foreground">{event.note}</p>
+                    <p className="mt-1 text-xs break-words text-muted-foreground">{event.note}</p>
                   ) : null}
                 </li>
               ))}

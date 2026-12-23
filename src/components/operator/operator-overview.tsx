@@ -217,9 +217,11 @@ export function OperatorOverview() {
                       <p className="truncate text-sm font-medium">
                         {pickup.requestNumber ?? pickup.id.slice(-8).toUpperCase()}
                       </p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {pickup.customer?.name ?? pickup.customer?.email ?? 'Customer'} ·{' '}
-                        {formatDhakaDate(pickup.createdAt)}
+                      <p className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+                        <span className="truncate">
+                          {pickup.customer?.name ?? pickup.customer?.email ?? 'Customer'}
+                        </span>
+                        <span className="shrink-0">· {formatDhakaDate(pickup.createdAt)}</span>
                       </p>
                     </div>
                     <div className="flex min-w-0 flex-wrap items-center gap-3">

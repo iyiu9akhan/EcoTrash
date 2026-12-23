@@ -42,7 +42,9 @@ export function MobileRecordCard({
         <div className="min-w-0 flex-1">
           <div className="min-w-0 font-medium break-words">{title}</div>
           {subtitle ? (
-            <div className="mt-0.5 min-w-0 text-xs text-muted-foreground">{subtitle}</div>
+            <div className="mt-0.5 min-w-0 truncate text-xs text-muted-foreground">
+              {subtitle}
+            </div>
           ) : null}
         </div>
         {badge ? <div className="shrink-0">{badge}</div> : null}

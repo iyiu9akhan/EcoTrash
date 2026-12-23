@@ -8,6 +8,7 @@ import { NotificationList } from '@/components/notifications/notification-list';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Role } from '@/lib/api-client';
+import { useClampedPage } from '@/lib/use-clamped-page';
 import { useNotificationsFeed } from '@/lib/use-notifications';
 
 type ReadFilter = 'all' | 'unread';
@@ -26,6 +27,7 @@ export function NotificationsView({ role }: { role: Role }) {
   });
 
   const pagination = feed.data?.pagination;
+  useClampedPage(page, pagination?.pages, setPage);
   const unreadCount = feed.data?.unreadCount ?? 0;
 
   function chooseFilter(next: ReadFilter): void {

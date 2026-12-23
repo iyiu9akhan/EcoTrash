@@ -133,7 +133,9 @@ The browser only sends the message and prior user/assistant turns; the server
 owns the Gemini key, model and strict system instruction. The UI shows a typing
 state, caps input at 2,000 characters, keeps the last 16 turns as context, and
 maps failures to friendly messages with a Retry action for recoverable
-errors. Raw server messages are never rendered.
+errors. On a 429 the server's `Retry-After` backoff disables Retry and Send
+until it expires, while the draft stays in the box for editing. Raw server
+messages are never rendered.
 
 Notifications are fetched by polling `GET /api/notifications` (every 30
 seconds while the tab is visible, plus on focus) - no WebSockets. The header

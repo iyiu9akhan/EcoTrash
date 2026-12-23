@@ -84,7 +84,7 @@ export function PaymentDetail({ paymentId }: { paymentId: string }) {
               The collection is billed but this payment has not been completed.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             <Button asChild size="sm" variant="outline">
               <Link href={`/dashboard/requests/${payment.request.id}`}>View request &amp; fee</Link>
             </Button>

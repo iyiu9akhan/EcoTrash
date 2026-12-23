@@ -2,6 +2,7 @@
 
 import { Loader2 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useClampedPage } from '@/lib/use-clamped-page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -29,6 +30,11 @@ export function PaginationBar({
   onPageChange: (page: number) => void;
   label?: string;
 }) {
+  // A delete or filter change can leave the current page beyond the last one
+  // ("Page 9 of 5"). Snap back to the last real page instead of showing an
+  // empty list.
+  useClampedPage(pagination?.page ?? 1, pagination?.pages, onPageChange);
+
   if (!pagination || pagination.pages <= 1) {
     return null;
   }

@@ -26,6 +26,7 @@ import {
   paymentStatusLabel,
 } from '@/lib/requests';
 import { useApiResource } from '@/lib/use-api-resource';
+import { useClampedPage } from '@/lib/use-clamped-page';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 
 const PAGE_SIZE = 10;
@@ -68,6 +69,7 @@ export function PaymentList() {
 
   const payments = resource.data?.payments ?? [];
   const pagination = resource.data?.pagination;
+  useClampedPage(page, pagination?.pages, setPage);
   const dueRequests = dueResource.data?.requests ?? [];
 
   return (

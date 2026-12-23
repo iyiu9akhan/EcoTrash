@@ -82,6 +82,7 @@ export function AdminCenters() {
   const query = useDebouncedValue(draftQuery);
   const [activeFilter, setActiveFilter] = useState('');
   const [areaFilter, setAreaFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
   const [sort, setSort] = useState('name');
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
   const [page, setPage] = useState(1);
@@ -102,12 +103,13 @@ export function AdminCenters() {
           ...(query ? { q: query } : {}),
           ...(activeFilter ? { isActive: activeFilter === 'active' } : {}),
           ...(areaFilter ? { serviceAreaId: areaFilter } : {}),
+          ...(categoryFilter ? { categoryId: categoryFilter } : {}),
           sort,
           order,
         },
         signal,
       ),
-    `admin-centers:${query}:${activeFilter}:${areaFilter}:${sort}:${order}:${page}`,
+    `admin-centers:${query}:${activeFilter}:${areaFilter}:${categoryFilter}:${sort}:${order}:${page}`,
   );
   const areasResource = useApiResource(
     (signal) => listServiceAreas({ limit: 100, sort: 'name', order: 'asc' }, signal),
@@ -322,6 +324,22 @@ export function AdminCenters() {
             {areas.map((area) => (
               <option key={area.id} value={area.id}>
                 {area.name}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label="Filter recycling centers by accepted category"
+            value={categoryFilter}
+            onChange={(event) => {
+              setCategoryFilter(event.target.value);
+              setPage(1);
+            }}
+            className="w-full sm:w-48"
+          >
+            <option value="">All categories</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
               </option>
             ))}
           </Select>

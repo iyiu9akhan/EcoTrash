@@ -39,7 +39,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en" className={`${quicksand.variable} ${montserrat.variable} h-full`}>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${quicksand.variable} ${montserrat.variable} h-full`}
+    >
       <body className="min-h-dvh">
         <a href="#main" className="skip-link">
           Skip to content

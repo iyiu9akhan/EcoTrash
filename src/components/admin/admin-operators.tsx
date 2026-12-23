@@ -75,6 +75,8 @@ export function AdminOperators() {
   const [draftQuery, setDraftQuery] = useState('');
   const query = useDebouncedValue(draftQuery);
   const [activeFilter, setActiveFilter] = useState('');
+  const [areaFilter, setAreaFilter] = useState('');
+  const [centerFilter, setCenterFilter] = useState('');
   const [sort, setSort] = useState('createdAt');
   const [order, setOrder] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(1);
@@ -98,12 +100,14 @@ export function AdminOperators() {
           limit: PAGE_SIZE,
           ...(query ? { q: query } : {}),
           ...(activeFilter ? { isActive: activeFilter === 'active' } : {}),
+          ...(areaFilter ? { serviceAreaId: areaFilter } : {}),
+          ...(centerFilter ? { recyclingCenterId: centerFilter } : {}),
           sort,
           order,
         },
         signal,
       ),
-    `admin-operators:${query}:${activeFilter}:${sort}:${order}:${page}`,
+    `admin-operators:${query}:${activeFilter}:${areaFilter}:${centerFilter}:${sort}:${order}:${page}`,
   );
   const areasResource = useApiResource(
     (signal) => listServiceAreas({ limit: 100, sort: 'name', order: 'asc' }, signal),
@@ -265,6 +269,38 @@ export function AdminOperators() {
             <option value="">All states</option>
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
+          </Select>
+          <Select
+            aria-label="Filter operators by service area"
+            value={areaFilter}
+            onChange={(event) => {
+              setAreaFilter(event.target.value);
+              setPage(1);
+            }}
+            className="w-full sm:w-44"
+          >
+            <option value="">All areas</option>
+            {areas.map((area) => (
+              <option key={area.id} value={area.id}>
+                {area.name}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label="Filter operators by recycling center"
+            value={centerFilter}
+            onChange={(event) => {
+              setCenterFilter(event.target.value);
+              setPage(1);
+            }}
+            className="w-full sm:w-48"
+          >
+            <option value="">All centers</option>
+            {centers.map((center) => (
+              <option key={center.id} value={center.id}>
+                {center.name}
+              </option>
+            ))}
           </Select>
           <Select
             aria-label="Sort operators"

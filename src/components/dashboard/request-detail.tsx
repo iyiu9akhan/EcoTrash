@@ -169,7 +169,7 @@ export function RequestDetail({ requestId }: { requestId: string }) {
               SSLCommerz to close this request.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             <Button asChild size="sm" variant="outline">
               <Link href="/dashboard/payments">Payment history</Link>
             </Button>
