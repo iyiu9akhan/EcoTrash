@@ -28,6 +28,7 @@ import {
   homeRouteForRole,
   resolveSafeNextPath,
 } from '@/lib/role-routes';
+import { markSessionHint } from '@/lib/session-hint';
 
 /** Server-verified role home; falls back to the shared dashboard. */
 async function resolveRoleHome(): Promise<string> {
@@ -69,6 +70,7 @@ function SignUpForm() {
     }
 
     clearAccessToken();
+    markSessionHint();
     const destination = safeNext ?? (await resolveRoleHome());
     router.push(destination);
     router.refresh();

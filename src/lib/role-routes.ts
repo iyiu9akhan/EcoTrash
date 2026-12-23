@@ -37,11 +37,17 @@ export function homeLabelForRole(role: Role | null | undefined): string {
 
 /**
  * Only same-origin absolute paths are honoured as post-auth redirects.
- * Protocol-relative (`//host`), external URLs, relative segments and empty
- * values are dropped so `next` can never become an open redirect.
+ * Protocol-relative (`//host`), external URLs, relative segments, backslashes
+ * (which some URL parsers normalize to `/`) and empty values are dropped so
+ * `next` can never become an open redirect.
  */
 export function resolveSafeNextPath(rawNext: string | null | undefined): string | null {
-  if (!rawNext || !rawNext.startsWith('/') || rawNext.startsWith('//')) {
+  if (
+    !rawNext ||
+    !rawNext.startsWith('/') ||
+    rawNext.startsWith('//') ||
+    rawNext.includes('\\')
+  ) {
     return null;
   }
   return rawNext;

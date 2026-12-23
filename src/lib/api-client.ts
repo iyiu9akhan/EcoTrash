@@ -1,4 +1,5 @@
 import { env } from './env';
+import { isRemoteReadOnlyPreview } from './remote-preview';
 
 export type Role = 'ADMIN' | 'OPERATOR' | 'CUSTOMER';
 
@@ -11,10 +12,13 @@ export const API_ROUTES = {
   profile: '/api/profile',
   categories: '/api/categories',
   activeCategories: '/api/categories/active',
+  adminCategories: '/api/admin/categories',
   serviceAreas: '/api/service-areas',
   activeServiceAreas: '/api/service-areas/active',
+  adminServiceAreas: '/api/admin/service-areas',
   recyclingCenters: '/api/recycling-centers',
   activeRecyclingCenters: '/api/recycling-centers/active',
+  adminRecyclingCenters: '/api/admin/recycling-centers',
   collectionRequests: '/api/collection-requests',
   operatorCollectionRequests: '/api/operator/collection-requests',
   payments: '/api/payments',
@@ -225,12 +229,25 @@ function sendRequest(path: string, init: RequestInit, token: string): Promise<Re
   });
 }
 
+const READ_ONLY_SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
 /** Typed fetch wrapper that attaches `Authorization: Bearer <token>`. */
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   // Absolute API paths only: a relative or empty segment would resolve against
   // the current page (e.g. /items//api/v1/assistant/chat) instead of the API.
   if (!path.startsWith('/api/') || path.startsWith('//')) {
     throw new ApiError(0, 'INVALID_API_PATH', 'API path must start with /api/');
+  }
+
+  // A localhost UI pointed at a deployed API is a read-only preview: block
+  // writes, uploads and payment sessions before any token or network call.
+  const method = (init.method ?? 'GET').toUpperCase();
+  if (!READ_ONLY_SAFE_METHODS.has(method) && isRemoteReadOnlyPreview()) {
+    throw new ApiError(
+      0,
+      'READ_ONLY_REMOTE_PREVIEW',
+      'This local preview uses the deployed API. Writes, uploads and payment sessions are disabled.',
+    );
   }
 
   const initial = await resolveAccessToken();

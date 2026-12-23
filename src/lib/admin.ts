@@ -32,6 +32,12 @@ export interface AdminRequestOperator {
   isActive: boolean;
 }
 
+export interface AdminWeightOverride {
+  approvedBy: string;
+  approvedAt: string;
+  reason: string;
+}
+
 export interface AdminCollectionRequest extends ApiCollectionRequest {
   customer: AdminRequestCustomer | null;
   operator: AdminRequestOperator | null;
@@ -39,6 +45,7 @@ export interface AdminCollectionRequest extends ApiCollectionRequest {
   rejectedAt: string | null;
   rejectionReason: string | null;
   operatorAssignedAt: string | null;
+  weightOverride: AdminWeightOverride | null;
 }
 
 export interface AdminOverviewSummary {
@@ -163,6 +170,29 @@ export function deleteAdminRequest(requestId: string): Promise<void> {
   );
 }
 
+/**
+ * Approves the weight guardrail for a request awaiting collection. The reason
+ * is stored in the request's status history and shown on the operator capture.
+ */
+export function approveWeightOverride(
+  requestId: string,
+  reason: string,
+): Promise<{ request: AdminCollectionRequest }> {
+  return apiFetch(
+    `${API_ROUTES.adminCollectionRequests}/${encodeURIComponent(requestId)}/weight-override`,
+    { method: 'POST', body: JSON.stringify({ reason }) },
+  );
+}
+
+export function revokeWeightOverride(
+  requestId: string,
+): Promise<{ request: AdminCollectionRequest }> {
+  return apiFetch(
+    `${API_ROUTES.adminCollectionRequests}/${encodeURIComponent(requestId)}/weight-override`,
+    { method: 'DELETE' },
+  );
+}
+
 // ----------------------------------------------------------------- operators
 
 export function listOperators(
@@ -241,7 +271,7 @@ export function listCategories(
   signal?: AbortSignal,
 ): Promise<{ categories: ApiWasteCategory[]; pagination: PaginationMeta }> {
   return apiFetch(
-    withQuery(API_ROUTES.categories, {
+    withQuery(API_ROUTES.adminCategories, {
       page: params.page,
       limit: params.limit,
       q: params.q,
@@ -258,13 +288,13 @@ export function getCategory(
   signal?: AbortSignal,
 ): Promise<{ category: ApiWasteCategory }> {
   return apiFetch(
-    `${API_ROUTES.categories}/${encodeURIComponent(categoryId)}`,
+    `${API_ROUTES.adminCategories}/${encodeURIComponent(categoryId)}`,
     signalInit(signal),
   );
 }
 
 export function createCategory(input: CategoryInput): Promise<{ category: ApiWasteCategory }> {
-  return apiFetch(API_ROUTES.categories, {
+  return apiFetch(API_ROUTES.adminCategories, {
     method: 'POST',
     body: JSON.stringify(input),
   });
@@ -274,14 +304,14 @@ export function updateCategory(
   categoryId: string,
   input: Partial<CategoryInput>,
 ): Promise<{ category: ApiWasteCategory }> {
-  return apiFetch(`${API_ROUTES.categories}/${encodeURIComponent(categoryId)}`, {
+  return apiFetch(`${API_ROUTES.adminCategories}/${encodeURIComponent(categoryId)}`, {
     method: 'PATCH',
     body: JSON.stringify(input),
   });
 }
 
 export function deleteCategory(categoryId: string): Promise<void> {
-  return apiFetch(`${API_ROUTES.categories}/${encodeURIComponent(categoryId)}`, {
+  return apiFetch(`${API_ROUTES.adminCategories}/${encodeURIComponent(categoryId)}`, {
     method: 'DELETE',
   });
 }
@@ -300,7 +330,7 @@ export function listServiceAreas(
   signal?: AbortSignal,
 ): Promise<{ serviceAreas: ApiServiceArea[]; pagination: PaginationMeta }> {
   return apiFetch(
-    withQuery(API_ROUTES.serviceAreas, {
+    withQuery(API_ROUTES.adminServiceAreas, {
       page: params.page,
       limit: params.limit,
       q: params.q,
@@ -317,7 +347,7 @@ export function getServiceArea(
   signal?: AbortSignal,
 ): Promise<{ serviceArea: ApiServiceArea }> {
   return apiFetch(
-    `${API_ROUTES.serviceAreas}/${encodeURIComponent(areaId)}`,
+    `${API_ROUTES.adminServiceAreas}/${encodeURIComponent(areaId)}`,
     signalInit(signal),
   );
 }
@@ -325,7 +355,7 @@ export function getServiceArea(
 export function createServiceArea(
   input: ServiceAreaInput,
 ): Promise<{ serviceArea: ApiServiceArea }> {
-  return apiFetch(API_ROUTES.serviceAreas, {
+  return apiFetch(API_ROUTES.adminServiceAreas, {
     method: 'POST',
     body: JSON.stringify(input),
   });
@@ -335,14 +365,14 @@ export function updateServiceArea(
   areaId: string,
   input: Partial<ServiceAreaInput>,
 ): Promise<{ serviceArea: ApiServiceArea }> {
-  return apiFetch(`${API_ROUTES.serviceAreas}/${encodeURIComponent(areaId)}`, {
+  return apiFetch(`${API_ROUTES.adminServiceAreas}/${encodeURIComponent(areaId)}`, {
     method: 'PATCH',
     body: JSON.stringify(input),
   });
 }
 
 export function deleteServiceArea(areaId: string): Promise<void> {
-  return apiFetch(`${API_ROUTES.serviceAreas}/${encodeURIComponent(areaId)}`, {
+  return apiFetch(`${API_ROUTES.adminServiceAreas}/${encodeURIComponent(areaId)}`, {
     method: 'DELETE',
   });
 }
@@ -375,7 +405,7 @@ export function listRecyclingCenters(
   signal?: AbortSignal,
 ): Promise<{ recyclingCenters: ApiRecyclingCenter[]; pagination: PaginationMeta }> {
   return apiFetch(
-    withQuery(API_ROUTES.recyclingCenters, {
+    withQuery(API_ROUTES.adminRecyclingCenters, {
       page: params.page,
       limit: params.limit,
       q: params.q,
@@ -394,7 +424,7 @@ export function getRecyclingCenter(
   signal?: AbortSignal,
 ): Promise<{ recyclingCenter: ApiRecyclingCenter }> {
   return apiFetch(
-    `${API_ROUTES.recyclingCenters}/${encodeURIComponent(centerId)}`,
+    `${API_ROUTES.adminRecyclingCenters}/${encodeURIComponent(centerId)}`,
     signalInit(signal),
   );
 }
@@ -402,7 +432,7 @@ export function getRecyclingCenter(
 export function createRecyclingCenter(
   input: RecyclingCenterInput,
 ): Promise<{ recyclingCenter: ApiRecyclingCenter }> {
-  return apiFetch(API_ROUTES.recyclingCenters, {
+  return apiFetch(API_ROUTES.adminRecyclingCenters, {
     method: 'POST',
     body: JSON.stringify(input),
   });
@@ -412,14 +442,14 @@ export function updateRecyclingCenter(
   centerId: string,
   input: RecyclingCenterUpdate,
 ): Promise<{ recyclingCenter: ApiRecyclingCenter }> {
-  return apiFetch(`${API_ROUTES.recyclingCenters}/${encodeURIComponent(centerId)}`, {
+  return apiFetch(`${API_ROUTES.adminRecyclingCenters}/${encodeURIComponent(centerId)}`, {
     method: 'PATCH',
     body: JSON.stringify(input),
   });
 }
 
 export function deleteRecyclingCenter(centerId: string): Promise<void> {
-  return apiFetch(`${API_ROUTES.recyclingCenters}/${encodeURIComponent(centerId)}`, {
+  return apiFetch(`${API_ROUTES.adminRecyclingCenters}/${encodeURIComponent(centerId)}`, {
     method: 'DELETE',
   });
 }

@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Loader2,
   RefreshCw,
+  Scale,
   ShieldAlert,
   Trash2,
   UserRound,
@@ -31,11 +32,13 @@ import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import {
   approveAdminRequest,
+  approveWeightOverride,
   deleteAdminRequest,
   getAdminCollectionRequest,
   listOperators,
   reassignAdminRequest,
   rejectAdminRequest,
+  revokeWeightOverride,
 } from '@/lib/admin';
 import { ApiError } from '@/lib/api-client';
 import { formatBdt, formatDhakaDate, formatDhakaDateTime } from '@/lib/format';
@@ -43,7 +46,14 @@ import { formatBangladeshPhoneForDisplay } from '@/lib/phone';
 import { PICKUP_TIME_SLOT_LABELS, requestStatusLabel } from '@/lib/requests';
 import { useApiResource } from '@/lib/use-api-resource';
 
-type ReviewAction = 'approve' | 'reject' | 'reassign' | 'delete' | null;
+type ReviewAction =
+  | 'approve'
+  | 'reject'
+  | 'reassign'
+  | 'weight-override'
+  | 'revoke-override'
+  | 'delete'
+  | null;
 
 export function AdminRequestDetail({ requestId }: { requestId: string }) {
   const router = useRouter();
@@ -89,6 +99,14 @@ export function AdminRequestDetail({ requestId }: { requestId: string }) {
         const { request: updated } = await reassignAdminRequest(request.id, operatorId);
         resource.setData({ request: updated });
         toast.success('Request reassigned');
+      } else if (action === 'weight-override') {
+        const { request: updated } = await approveWeightOverride(request.id, reason.trim());
+        resource.setData({ request: updated });
+        toast.success('Weight override approved');
+      } else if (action === 'revoke-override') {
+        const { request: updated } = await revokeWeightOverride(request.id);
+        resource.setData({ request: updated });
+        toast.success('Weight override revoked');
       } else {
         await deleteAdminRequest(request.id);
         toast.success('Request deleted');
@@ -122,6 +140,8 @@ export function AdminRequestDetail({ requestId }: { requestId: string }) {
   const canReassign =
     (request.status === 'APPROVED' || request.status === 'SCHEDULED') &&
     request.collectedAt === null;
+  const canWeightOverride = canReassign && request.weightOverride === null;
+  const canRevokeOverride = canReassign && request.weightOverride !== null;
   const hasHistory =
     request.collectedAt !== null ||
     request.paymentStatus !== 'UNPAID' ||
@@ -192,6 +212,12 @@ export function AdminRequestDetail({ requestId }: { requestId: string }) {
             <Button type="button" variant="secondary" onClick={() => openAction('reassign')}>
               <RefreshCw aria-hidden="true" />
               Reassign
+            </Button>
+          ) : null}
+          {canWeightOverride ? (
+            <Button type="button" variant="outline" onClick={() => openAction('weight-override')}>
+              <Scale aria-hidden="true" />
+              Weight override
             </Button>
           ) : null}
         </div>
@@ -378,6 +404,29 @@ export function AdminRequestDetail({ requestId }: { requestId: string }) {
             </ol>
           </Panel>
 
+          {request.weightOverride ? (
+            <Panel
+              title="Weight override"
+              description="Approved by an administrator before collection; the operator capture keeps this reason in the status history."
+            >
+              <p className="text-sm break-words">{request.weightOverride.reason}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Approved {formatDhakaDateTime(request.weightOverride.approvedAt)}
+              </p>
+              {canRevokeOverride ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-3"
+                  onClick={() => openAction('revoke-override')}
+                >
+                  Revoke override
+                </Button>
+              ) : null}
+            </Panel>
+          ) : null}
+
           <Panel
             title="Data safety"
             description="Requests with collection or payment history are kept for audit and cannot be deleted."
@@ -528,6 +577,79 @@ export function AdminRequestDetail({ requestId }: { requestId: string }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog
+        open={action === 'weight-override'}
+        onOpenChange={(open) => {
+          if (!open) {
+            setAction(null);
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Approve a weight override?</DialogTitle>
+            <DialogDescription>
+              The operator capture is blocked when the actual weight is far above the customer&apos;s
+              estimate. Approving lets this request be collected and billed at the recorded
+              weights; the reason is kept in the status history for audit.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2">
+            <label htmlFor="weight-override-reason" className="text-sm font-medium">
+              Reason
+            </label>
+            <Textarea
+              id="weight-override-reason"
+              rows={3}
+              maxLength={500}
+              required
+              placeholder="Why is the actual weight legitimately above the estimate? (e.g. customer underestimated a bulky item)"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+            />
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setAction(null)}
+              disabled={isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={() => void runAction()}
+              disabled={isPending || reason.trim().length < 10}
+              aria-busy={isPending}
+            >
+              {isPending ? (
+                <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : null}
+              {isPending ? 'Saving…' : 'Approve override'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        open={action === 'revoke-override'}
+        onOpenChange={(open) => {
+          if (!open) {
+            setAction(null);
+          }
+        }}
+        title="Revoke the weight override?"
+        description="The operator will be blocked again if the recorded weight exceeds the guardrail."
+        confirmLabel="Revoke override"
+        onConfirm={() => void runAction()}
+        isPending={isPending}
+      >
+        <p className="text-xs text-muted-foreground">
+          Revoking is recorded in the request status history.
+        </p>
+      </ConfirmDialog>
 
       <ConfirmDialog
         open={action === 'delete'}

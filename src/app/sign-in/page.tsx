@@ -27,6 +27,7 @@ import {
   homeRouteForRole,
   resolveSafeNextPath,
 } from '@/lib/role-routes';
+import { markSessionHint } from '@/lib/session-hint';
 
 /** Server-verified role home; falls back to the shared dashboard. */
 async function resolveRoleHome(): Promise<string> {
@@ -91,6 +92,7 @@ function SignInForm() {
 
     // The cookie is fresh, but a cached JWT may belong to a previous account.
     clearAccessToken();
+    markSessionHint();
     const destination = safeNext ?? (await resolveRoleHome());
     router.push(destination);
     router.refresh();

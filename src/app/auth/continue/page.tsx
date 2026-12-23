@@ -10,6 +10,7 @@ import {
   homeRouteForRole,
   resolveSafeNextPath,
 } from '@/lib/role-routes';
+import { markSessionHint } from '@/lib/session-hint';
 import { useCurrentUser } from '@/lib/use-current-user';
 
 /**
@@ -26,29 +27,30 @@ function ContinueRouting() {
   const { session, user, isLoading, error } = useCurrentUser();
 
   useEffect(() => {
-    if (safeNext) {
-      router.replace(safeNext);
-      return;
-    }
-
     if (isLoading) {
       return;
     }
 
     if (!session) {
-      router.replace('/sign-in');
+      router.replace(
+        safeNext ? `/sign-in?next=${encodeURIComponent(safeNext)}` : '/sign-in',
+      );
       return;
     }
 
+    // The server-side workspace gate reads this hint cookie, so it must be set
+    // before navigating into /admin, /operator or /dashboard.
+    markSessionHint();
+
     if (user) {
-      router.replace(homeRouteForRole(user.role));
+      router.replace(safeNext ?? homeRouteForRole(user.role));
       return;
     }
 
     // The session exists but the profile could not be loaded: fall back to the
     // shared overview instead of leaving the person on a spinner forever.
     if (error) {
-      router.replace(DEFAULT_AUTHENTICATED_ROUTE);
+      router.replace(safeNext ?? DEFAULT_AUTHENTICATED_ROUTE);
     }
   }, [safeNext, isLoading, session, user, error, router]);
 

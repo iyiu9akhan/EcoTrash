@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError, clearAccessToken, getCurrentUser, type ApiUser } from './api-client';
 import { authClient } from './auth-client';
 
@@ -41,6 +41,11 @@ export function useCurrentUser() {
   const [isProfileLoading, setIsProfileLoading] = useState(false);
   const [revision, setRevision] = useState(0);
   const authUserId = session?.user.id;
+  // The JWT cache is module scope, so it outlives this component. Any identity
+  // change (for example signing in as another account in a different tab)
+  // must drop it before the next request can reuse the previous account's
+  // token.
+  const previousAuthUserId = useRef<string | undefined>(authUserId);
 
   useEffect(() => {
     function handleUserUpdated(): void {
@@ -52,6 +57,11 @@ export function useCurrentUser() {
   }, []);
 
   useEffect(() => {
+    if (previousAuthUserId.current !== authUserId) {
+      clearAccessToken();
+      previousAuthUserId.current = authUserId;
+    }
+
     if (!authUserId) {
       // Signed out, expired session or a failed session check: never keep a
       // JWT cached past the session it was minted for.

@@ -63,6 +63,15 @@ spacing and component conventions.
 - `src/components/role-guard.tsx` hides pages by role for UX only. The server
   always re-checks the role and active state from MongoDB - client role state
   is never trusted for authorization.
+- `src/proxy.ts` (Next.js 16's renamed `middleware.ts` convention) gates
+  `/admin`, `/operator` and `/dashboard` server-side with a non-sensitive
+  `ecotrash.session` hint cookie. The Better Auth session cookie is host-only
+  for the API origin, so the proxy cannot verify it; this is defense in depth,
+  not the security boundary. `/auth/continue` resolves the real session and
+  sets the hint before entering a workspace.
+- The in-memory JWT cache is dropped whenever the Better Auth `authUserId`
+  changes (including a sign-in as another account in a different tab), and
+  `resolveSafeNextPath` rejects protocol-relative paths and backslashes.
 
 ## Pages
 
@@ -148,5 +157,22 @@ are backed by owner-scoped API queries.
 
 - Frontend: `http://localhost:3000`
 - Backend: `http://localhost:5000`
+
+## Local vs production
+
+`.env.local` is for local checks only. When `NEXT_PUBLIC_API_URL` points at a
+deployed API while the UI runs on localhost, the app enters a **read-only
+preview** (`src/lib/remote-preview.ts`):
+
+- a banner explains the mode,
+- `apiFetch` refuses every non-GET request, so no pickup requests, profile
+  edits, uploads, payment sessions or SSLCommerz redirects can originate from
+  localhost.
+
+Production CORS allows only the deployed frontend origin, so browser reads
+from localhost against the production API are blocked by CORS as well. Use
+curl or a script for read-only production checks, and point
+`NEXT_PUBLIC_API_URL` at a local or preview API for interactive UI work.
+Never put server secrets in `.env.local` or any `NEXT_PUBLIC_*` variable.
 
 The backend must trust `http://localhost:3000` for CORS and Better Auth.

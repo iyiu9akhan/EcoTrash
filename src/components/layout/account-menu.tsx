@@ -6,6 +6,7 @@ import { LayoutDashboard, LogOut, UserRound } from 'lucide-react';
 import { authClient } from '@/lib/auth-client';
 import { clearAccessToken } from '@/lib/api-client';
 import { homeLabelForRole, homeRouteForRole } from '@/lib/role-routes';
+import { clearSessionHint } from '@/lib/session-hint';
 import { useCurrentUser } from '@/lib/use-current-user';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -47,6 +48,7 @@ export function AccountMenu() {
       // Local session teardown still proceeds if the network call fails.
     } finally {
       clearAccessToken();
+      clearSessionHint();
       router.push('/sign-in');
       router.refresh();
     }

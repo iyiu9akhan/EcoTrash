@@ -7,6 +7,7 @@ import {
   postAuthPath,
   resolveSafeNextPath,
 } from '../src/lib/role-routes.ts';
+import { isProtectedWorkspacePath } from '../src/lib/route-gate.ts';
 
 test('each role lands on its canonical console', () => {
   assert.equal(homeRouteForRole('ADMIN'), '/admin');
@@ -39,8 +40,20 @@ test('only same-origin absolute next paths are honoured', () => {
     'http://evil.example',
     'javascript:alert(1)',
     '../admin',
+    '/\\evil.example',
+    '/dashboard\\..\\admin',
   ]) {
     assert.equal(resolveSafeNextPath(unsafe), null, `expected ${String(unsafe)} to be rejected`);
+  }
+});
+
+test('the workspace gate matches only protected prefixes', () => {
+  for (const path of ['/admin', '/admin/requests', '/operator/requests/1', '/dashboard', '/dashboard/payments/return']) {
+    assert.equal(isProtectedWorkspacePath(path), true, `expected ${path} to be gated`);
+  }
+
+  for (const path of ['/', '/sign-in', '/auth/continue', '/administrator', '/dashboardish', '/operators']) {
+    assert.equal(isProtectedWorkspacePath(path), false, `expected ${path} to stay public`);
   }
 });
 
