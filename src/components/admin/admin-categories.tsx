@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2, MoreHorizontal, Pencil, Plus, RefreshCw, Tags, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { CategoryImage } from '@/components/catalog/category-image';
 import { toast } from 'sonner';
 import { DashboardEmpty, DashboardError, DashboardLoading } from '@/components/dashboard/feedback';
@@ -47,12 +47,19 @@ import {
 } from '@/lib/admin';
 import { ApiError } from '@/lib/api-client';
 import type { ApiWasteCategory } from '@/lib/catalog';
+import { buildCategoryUpdateInput } from '@/lib/category-edit';
 import { formatBdt, formatDhakaDateTime } from '@/lib/format';
 import { categoryFormSchema, type CategoryFormValues } from '@/lib/form-schemas';
 import { useApiResource } from '@/lib/use-api-resource';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 
 const PAGE_SIZE = 10;
+
+const ACTIVE_FILTER_OPTIONS = [
+  { value: '', label: 'All' },
+  { value: 'active', label: 'Active' },
+  { value: 'inactive', label: 'Inactive' },
+] as const;
 
 type DialogMode = 'create' | 'edit' | 'view' | null;
 
@@ -79,6 +86,8 @@ export function AdminCategories() {
     defaultValues: EMPTY_FORM,
   });
   const formErrors = form.formState.errors;
+  // Controlled so an image upload re-render can never reset the loaded state.
+  const isActiveValue = useWatch({ control: form.control, name: 'isActive' });
   const [image, setImage] = useState<UploadedImageValue | null | undefined>(undefined);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ApiWasteCategory | null>(null);
@@ -149,15 +158,12 @@ export function AdminCategories() {
         });
         toast.success('Category created');
       } else if (mode === 'edit' && selected) {
-        await updateCategory(selected.id, {
-          name,
-          pricePerKg: price,
-          isActive: values.isActive,
-          description: values.description.trim(),
-          ...(image && image.publicId !== selected.imagePublicId
-            ? { image: image.url, imagePublicId: image.publicId }
-            : {}),
-        });
+        // isActive is sent only when explicitly toggled; an image replacement
+        // or any other edit preserves the stored state.
+        await updateCategory(
+          selected.id,
+          buildCategoryUpdateInput(values, selected, image),
+        );
         toast.success('Category updated');
       }
       setMode(null);
@@ -241,19 +247,29 @@ export function AdminCategories() {
           ariaLabel="Search categories"
         />
         <ListFilters>
-          <Select
+          <div
+            role="tablist"
             aria-label="Filter categories by state"
-            value={activeFilter}
-            onChange={(event) => {
-              setActiveFilter(event.target.value);
-              setPage(1);
-            }}
-            className="w-full sm:w-36"
+            className="inline-flex w-full rounded-lg border border-border/70 bg-muted/40 p-1 sm:w-auto"
           >
-            <option value="">All states</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </Select>
+            {ACTIVE_FILTER_OPTIONS.map((option) => (
+              <Button
+                key={option.value}
+                type="button"
+                role="tab"
+                aria-selected={activeFilter === option.value}
+                variant={activeFilter === option.value ? 'secondary' : 'ghost'}
+                size="sm"
+                className="flex-1 sm:flex-none"
+                onClick={() => {
+                  setActiveFilter(option.value);
+                  setPage(1);
+                }}
+              >
+                {option.label}
+              </Button>
+            ))}
+          </div>
           <Select
             aria-label="Sort categories"
             value={sort}
@@ -333,7 +349,23 @@ export function AdminCategories() {
                       {formatBdt(category.pricePerKg)}
                     </TableCell>
                     <TableCell>
-                      <ActiveBadge isActive={category.isActive} />
+                      <div className="flex items-center gap-1.5">
+                        <ActiveBadge isActive={category.isActive} />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => void toggleActive(category)}
+                          disabled={pendingId === category.id}
+                          aria-label={
+                            category.isActive
+                              ? `Deactivate ${category.name}`
+                              : `Reactivate ${category.name}`
+                          }
+                        >
+                          {category.isActive ? 'Deactivate' : 'Reactivate'}
+                        </Button>
+                      </div>
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-muted-foreground">
                       {category.updatedAt ? formatDhakaDateTime(category.updatedAt) : '—'}
@@ -357,7 +389,7 @@ export function AdminCategories() {
                             onSelect={() => void toggleActive(category)}
                             disabled={pendingId === category.id}
                           >
-                            {category.isActive ? 'Deactivate' : 'Activate'}
+                            {category.isActive ? 'Deactivate' : 'Reactivate'}
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
@@ -432,7 +464,7 @@ export function AdminCategories() {
                       onClick={() => void toggleActive(category)}
                       disabled={pendingId === category.id}
                     >
-                      {category.isActive ? 'Deactivate' : 'Activate'}
+                      {category.isActive ? 'Deactivate' : 'Reactivate'}
                     </Button>
                     <Button
                       type="button"
@@ -582,7 +614,13 @@ export function AdminCategories() {
                   </label>
                   <Select
                     id="category-active"
-                    {...form.register('isActive', { setValueAs: (value) => value === 'true' })}
+                    value={isActiveValue ? 'true' : 'false'}
+                    onChange={(event) =>
+                      form.setValue('isActive', event.target.value === 'true', {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }
                   >
                     <option value="true">Active</option>
                     <option value="false">Inactive</option>
