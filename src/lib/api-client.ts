@@ -73,7 +73,7 @@ export interface CreateOperatorInput {
   name: string;
   email: string;
   password: string;
-  phone?: string;
+  phone: string;
   serviceAreaId?: string;
   recyclingCenterId?: string;
 }

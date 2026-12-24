@@ -189,8 +189,11 @@ export function OperatorRequestQueue() {
                   <TableHead>Request</TableHead>
                   <TableHead className="hidden xl:table-cell">Customer</TableHead>
                   <TableHead>Area</TableHead>
+                  <TableHead className="hidden lg:table-cell">Address</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Pickup</TableHead>
+                  <TableHead>Preferred date</TableHead>
+                  <TableHead className="hidden lg:table-cell">Categories</TableHead>
+                  <TableHead className="text-right">Est. weight</TableHead>
                   <TableHead className="text-right">Amount</TableHead>
                   <TableHead>
                     <span className="sr-only">Actions</span>
@@ -209,6 +212,9 @@ export function OperatorRequestQueue() {
                     <TableCell className="text-muted-foreground">
                       {pickup.serviceArea?.name ?? '—'}
                     </TableCell>
+                    <TableCell className="hidden max-w-48 truncate lg:table-cell" title={pickup.pickupAddress}>
+                      {pickup.pickupAddress}
+                    </TableCell>
                     <TableCell>
                       <RequestStatusBadge status={pickup.status} />
                     </TableCell>
@@ -218,6 +224,12 @@ export function OperatorRequestQueue() {
                         : pickup.preferredDate
                           ? formatDhakaDate(pickup.preferredDate)
                           : 'Not set'}
+                    </TableCell>
+                    <TableCell className="hidden max-w-44 truncate lg:table-cell" title={pickup.items.map((item) => item.categoryName).join(', ')}>
+                      {pickup.items.map((item) => item.categoryName).join(', ')}
+                    </TableCell>
+                    <TableCell className="text-right font-medium tabular-nums whitespace-nowrap">
+                      {pickup.items.reduce((total, item) => total + item.estimatedWeightKg, 0).toFixed(1)} kg
                     </TableCell>
                     <TableCell className="text-right font-medium tabular-nums whitespace-nowrap">
                       {pickup.finalAmount !== null
@@ -246,6 +258,13 @@ export function OperatorRequestQueue() {
                   <>
                     <MobileRecordField label="Service area">
                       {pickup.serviceArea?.name ?? '—'}
+                    </MobileRecordField>
+                    <MobileRecordField label="Address">{pickup.pickupAddress}</MobileRecordField>
+                    <MobileRecordField label="Categories">
+                      {pickup.items.map((item) => item.categoryName).join(', ')}
+                    </MobileRecordField>
+                    <MobileRecordField label="Estimated weight">
+                      {pickup.items.reduce((total, item) => total + item.estimatedWeightKg, 0).toFixed(1)} kg
                     </MobileRecordField>
                     <MobileRecordField label="Amount">
                       <span className="font-medium tabular-nums">

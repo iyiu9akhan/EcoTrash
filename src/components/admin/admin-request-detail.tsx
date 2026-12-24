@@ -33,6 +33,7 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   approveAdminRequest,
   approveWeightOverride,
+  cancelAdminRequest,
   deleteAdminRequest,
   getAdminCollectionRequest,
   listOperators,
@@ -50,6 +51,7 @@ type ReviewAction =
   | 'approve'
   | 'reject'
   | 'reassign'
+  | 'cancel'
   | 'weight-override'
   | 'revoke-override'
   | 'delete'
@@ -99,6 +101,10 @@ export function AdminRequestDetail({ requestId }: { requestId: string }) {
         const { request: updated } = await reassignAdminRequest(request.id, operatorId);
         resource.setData({ request: updated });
         toast.success('Request reassigned');
+      } else if (action === 'cancel') {
+        const { request: updated } = await cancelAdminRequest(request.id, reason.trim());
+        resource.setData({ request: updated });
+        toast.success('Request cancelled');
       } else if (action === 'weight-override') {
         const { request: updated } = await approveWeightOverride(request.id, reason.trim());
         resource.setData({ request: updated });
@@ -139,6 +145,9 @@ export function AdminRequestDetail({ requestId }: { requestId: string }) {
   const canReject = request.status === 'REQUESTED' || request.status === 'APPROVED';
   const canReassign =
     (request.status === 'APPROVED' || request.status === 'SCHEDULED') &&
+    request.collectedAt === null;
+  const canCancel =
+    ['REQUESTED', 'APPROVED', 'SCHEDULED'].includes(request.status) &&
     request.collectedAt === null;
   const canWeightOverride = canReassign && request.weightOverride === null;
   const canRevokeOverride = canReassign && request.weightOverride !== null;
@@ -218,6 +227,17 @@ export function AdminRequestDetail({ requestId }: { requestId: string }) {
             <Button type="button" variant="outline" onClick={() => openAction('weight-override')}>
               <Scale aria-hidden="true" />
               Weight override
+            </Button>
+          ) : null}
+          {canCancel ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="text-destructive hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+              onClick={() => openAction('cancel')}
+            >
+              <XCircle aria-hidden="true" />
+              Cancel request
             </Button>
           ) : null}
         </div>
@@ -573,6 +593,61 @@ export function AdminRequestDetail({ requestId }: { requestId: string }) {
                 <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
               ) : null}
               {isPending ? 'Rejecting…' : 'Reject request'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={action === 'cancel'}
+        onOpenChange={(open) => {
+          if (!open) {
+            setAction(null);
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Cancel this request?</DialogTitle>
+            <DialogDescription>
+              Cancelling is only possible before collection. The customer (and the assigned
+              operator, if any) receives a notification. This cannot be undone from the request
+              screen.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2">
+            <label htmlFor="cancel-reason" className="text-sm font-medium">
+              Cancellation reason (optional)
+            </label>
+            <Textarea
+              id="cancel-reason"
+              rows={3}
+              maxLength={500}
+              placeholder="Why is this pickup being cancelled?"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+            />
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setAction(null)}
+              disabled={isPending}
+            >
+              Keep request
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => void runAction()}
+              disabled={isPending}
+              aria-busy={isPending}
+            >
+              {isPending ? (
+                <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : null}
+              {isPending ? 'Cancelling…' : 'Cancel request'}
             </Button>
           </DialogFooter>
         </DialogContent>

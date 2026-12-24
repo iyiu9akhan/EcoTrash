@@ -6,8 +6,8 @@ import type { Role } from './api-client';
  * client state - so this only decides the destination, not access.
  */
 export const ROLE_HOME_ROUTES: Record<Role, string> = {
-  ADMIN: '/admin',
-  OPERATOR: '/operator',
+  ADMIN: '/admin/dashboard',
+  OPERATOR: '/operator/dashboard',
   CUSTOMER: '/dashboard',
 };
 

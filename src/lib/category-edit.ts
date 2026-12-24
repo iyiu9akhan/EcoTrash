@@ -13,6 +13,7 @@ export interface CategoryEditValues {
   name: string;
   pricePerKg: string;
   description: string;
+  acceptedExamples: string;
   isActive: boolean;
 }
 
@@ -25,6 +26,7 @@ export interface CategoryUpdateInput {
   name: string;
   pricePerKg: number;
   description: string;
+  acceptedExamples?: string;
   isActive?: boolean;
   image?: string;
   imagePublicId?: string;
@@ -52,6 +54,7 @@ export function buildCategoryUpdateInput(
     name: values.name.trim(),
     pricePerKg: Number(values.pricePerKg),
     description: values.description.trim(),
+    acceptedExamples: values.acceptedExamples?.trim() ?? '',
     ...(values.isActive !== source.isActive ? { isActive: values.isActive } : {}),
     ...(imageChanged ? { image: image.url, imagePublicId: image.publicId } : {}),
   };

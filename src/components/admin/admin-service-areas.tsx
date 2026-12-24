@@ -54,11 +54,18 @@ type DialogMode = 'create' | 'edit' | 'view' | null;
 interface AreaFormState {
   name: string;
   code: string;
+  city: string;
   description: string;
   isActive: boolean;
 }
 
-const EMPTY_FORM: AreaFormState = { name: '', code: '', description: '', isActive: true };
+const EMPTY_FORM: AreaFormState = {
+  name: '',
+  code: '',
+  city: '',
+  description: '',
+  isActive: true,
+};
 
 export function AdminServiceAreas() {
   const [draftQuery, setDraftQuery] = useState('');
@@ -109,6 +116,7 @@ export function AdminServiceAreas() {
     setForm({
       name: area.name,
       code: area.code,
+      city: area.city ?? '',
       description: area.description ?? '',
       isActive: area.isActive,
     });
@@ -126,6 +134,7 @@ export function AdminServiceAreas() {
       const payload = {
         name: form.name.trim(),
         code: form.code.trim(),
+        ...(form.city.trim() ? { city: form.city.trim() } : {}),
         description: form.description.trim(),
         isActive: form.isActive,
       };
@@ -280,6 +289,7 @@ export function AdminServiceAreas() {
                 <TableRow>
                   <TableHead>Area</TableHead>
                   <TableHead>Code</TableHead>
+                  <TableHead>City / District</TableHead>
                   <TableHead>State</TableHead>
                   <TableHead>Updated</TableHead>
                   <TableHead>
@@ -299,6 +309,7 @@ export function AdminServiceAreas() {
                       ) : null}
                     </TableCell>
                     <TableCell className="font-mono text-xs">{area.code}</TableCell>
+                    <TableCell className="text-muted-foreground">{area.city ?? '—'}</TableCell>
                     <TableCell>
                       <ActiveBadge isActive={area.isActive} />
                     </TableCell>
@@ -449,6 +460,7 @@ export function AdminServiceAreas() {
               <dl className="grid gap-3 sm:grid-cols-2">
                 <DetailField label="Name">{selected.name}</DetailField>
                 <DetailField label="Code">{selected.code}</DetailField>
+                <DetailField label="City / District">{selected.city ?? 'Not set'}</DetailField>
                 <DetailField label="State">
                   <ActiveBadge isActive={selected.isActive} />
                 </DetailField>
@@ -501,6 +513,20 @@ export function AdminServiceAreas() {
                   <p className="text-xs text-muted-foreground">
                     Letters, digits, underscores and hyphens. Stored uppercase and unique.
                   </p>
+                </div>
+                <div className="grid gap-2">
+                  <label htmlFor="area-city" className="text-sm font-medium">
+                    City / District
+                  </label>
+                  <Input
+                    id="area-city"
+                    value={form.city}
+                    maxLength={120}
+                    placeholder="Dhaka"
+                    onChange={(event) =>
+                      setForm((previous) => ({ ...previous, city: event.target.value }))
+                    }
+                  />
                 </div>
                 <div className="grid gap-2">
                   <label htmlFor="area-description" className="text-sm font-medium">

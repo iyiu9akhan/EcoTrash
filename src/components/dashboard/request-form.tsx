@@ -214,7 +214,7 @@ export function RequestForm({ user }: { user: ApiUser }) {
         description="EcoTrash needs at least one active waste category and one active service area before a request can be placed."
         action={
           <Button asChild variant="outline" size="sm">
-            <Link href="/categories">Browse the catalogue</Link>
+            <Link href="/waste-categories">Browse the catalogue</Link>
           </Button>
         }
       />
@@ -559,6 +559,59 @@ export function RequestForm({ user }: { user: ApiUser }) {
                 </dd>
               </div>
             </dl>
+
+            <div className="mt-5 border-t border-border/70 pt-4">
+              <p className="text-sm font-semibold">Review</p>
+              {watchedItems.length > 0 ? (
+                <ul className="mt-2 grid gap-1.5 text-sm">
+                  {watchedItems.map((item, index) => {
+                    const category = item?.categoryId
+                      ? categoryById.get(item.categoryId)
+                      : undefined;
+                    const weight = Number(item?.estimatedWeightKg);
+                    const hasWeight = Number.isFinite(weight) && weight > 0;
+                    return (
+                      <li
+                        key={index}
+                        className="flex items-start justify-between gap-3"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium">
+                            {category?.name ?? 'Select a category'}
+                          </span>
+                          <span className="block text-xs text-muted-foreground">
+                            {hasWeight && category
+                              ? `${weight} kg × ${formatBdt(category.pricePerKg)}/kg`
+                              : 'Enter a weight to price this item'}
+                          </span>
+                        </span>
+                        <span className="shrink-0 font-medium tabular-nums">
+                          {hasWeight && category
+                            ? formatBdt(category.pricePerKg * weight)
+                            : '—'}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+              <dl className="mt-3 grid gap-2.5 text-sm">
+                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] items-start gap-x-3">
+                  <dt className="min-w-0 text-muted-foreground">Pickup address</dt>
+                  <dd className="min-w-0 text-right font-medium break-words [overflow-wrap:anywhere]">
+                    {values.pickupAddress?.trim() ? values.pickupAddress : 'Not entered yet'}
+                  </dd>
+                </div>
+                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] items-start gap-x-3">
+                  <dt className="min-w-0 text-muted-foreground">Preferred time</dt>
+                  <dd className="min-w-0 text-right font-medium">
+                    {values.preferredTimeSlot
+                      ? PICKUP_TIME_SLOT_LABELS[values.preferredTimeSlot]
+                      : 'Not selected'}
+                  </dd>
+                </div>
+              </dl>
+            </div>
 
             {submitError ? (
               <p className="mt-4 rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-sm font-medium text-destructive">

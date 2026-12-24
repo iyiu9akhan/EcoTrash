@@ -7,6 +7,7 @@ import {
   AreaCollectionsChart,
   CenterPerformanceChart,
   MonthlyCollectionsChart,
+  MonthlyRequestsChart,
   MonthlyRevenueChart,
   RecyclingSplitChart,
   StatusDistributionChart,
@@ -19,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getAdminOverview } from '@/lib/admin';
 import { getAnalytics } from '@/lib/analytics';
+import { formatBdt } from '@/lib/format';
 import { useApiResource } from '@/lib/use-api-resource';
 
 const QUICK_LINKS = [
@@ -77,21 +79,57 @@ export function AdminOverview() {
       ) : summary ? (
         <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <Metric
-            label="Pending review"
-            value={summary.requests.pendingReview}
-            detail="REQUESTED and waiting for an operator decision"
-            icon={ClipboardList}
-          />
-          <Metric
-            label="Active operators"
-            value={`${summary.operators.active} / ${summary.operators.total}`}
-            detail="Can be assigned to pickup requests"
+            label="Total Customers"
+            value={summary.customers.total}
+            detail="Registered customer accounts"
             icon={UserRound}
           />
           <Metric
-            label="Total requests"
+            label="Operators"
+            value={`${summary.operators.active} / ${summary.operators.total}`}
+            detail="Active operators can be assigned to requests"
+            icon={UserRound}
+          />
+          <Metric
+            label="Total Requests"
             value={summary.requests.total}
             detail="All statuses, all customers"
+            icon={ShieldCheck}
+          />
+          <Metric
+            label="Pending"
+            value={summary.requests.pendingReview}
+            detail="REQUESTED and waiting for review"
+            icon={ClipboardList}
+          />
+          <Metric
+            label="Scheduled Pickups"
+            value={summary.requests.scheduled}
+            detail="Confirmed pickups still to collect"
+            icon={ClipboardList}
+          />
+          <Metric
+            label="Completed"
+            value={summary.requests.completed}
+            detail="Collections finished end to end"
+            icon={ClipboardList}
+          />
+          <Metric
+            label="Total Waste Collected"
+            value={`${summary.waste.collectedKg} kg`}
+            detail="Actual weighed waste across all pickups"
+            icon={Recycle}
+          />
+          <Metric
+            label="Total Recycled"
+            value={`${summary.waste.recycledKg} kg`}
+            detail="Recyclable weight recorded after processing"
+            icon={Recycle}
+          />
+          <Metric
+            label="Total Revenue"
+            value={formatBdt(summary.revenue.total)}
+            detail="Verified PAID payments only"
             icon={ShieldCheck}
           />
           <Metric
@@ -167,6 +205,12 @@ export function AdminOverview() {
             />
             <WasteByCategoryChart
               data={analytics?.wasteByCategory ?? []}
+              isLoading={analyticsResource.isLoading}
+              error={null}
+              onRetry={analyticsResource.reload}
+            />
+            <MonthlyRequestsChart
+              data={analytics?.monthlyRequests ?? []}
               isLoading={analyticsResource.isLoading}
               error={null}
               onRetry={analyticsResource.reload}

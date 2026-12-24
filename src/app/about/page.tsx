@@ -178,7 +178,7 @@ export default function AboutPage() {
         </div>
         <div className="flex flex-wrap gap-3">
           <Button asChild variant="secondary">
-            <Link href="/categories">
+            <Link href="/waste-categories">
               Waste categories
               <ArrowRight aria-hidden="true" />
             </Link>

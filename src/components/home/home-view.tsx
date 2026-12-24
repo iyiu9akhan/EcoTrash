@@ -14,6 +14,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { CategoryCard } from '@/components/catalog/category-card';
+import { CategoryImage } from '@/components/catalog/category-image';
 import {
   CatalogEmpty,
   CatalogErrorCard,
@@ -139,7 +140,7 @@ function CoverageCard({ areas }: { areas: CatalogResource<ApiServiceArea[]> }) {
   );
 }
 
-const PICKUP_REQUEST_ROUTE = '/dashboard/requests/new';
+const PICKUP_REQUEST_ROUTE = '/dashboard/request-pickup';
 const UNAUTHENTICATED_PICKUP_HREF = `/sign-in?next=${encodeURIComponent(PICKUP_REQUEST_ROUTE)}`;
 
 function resolvePickupCtaHref(
@@ -155,9 +156,9 @@ function resolvePickupCtaHref(
     case 'CUSTOMER':
       return PICKUP_REQUEST_ROUTE;
     case 'OPERATOR':
-      return '/operator';
+      return '/operator/dashboard';
     case 'ADMIN':
-      return '/admin';
+      return '/admin/dashboard';
   }
 }
 
@@ -190,12 +191,12 @@ export function HomeView() {
           <div className="mt-7 flex flex-wrap gap-3">
             <Button asChild size="lg">
               <Link href={pickupHref} prefetch={false} aria-busy={isAuthLoading}>
-                Request a pickup
+                Request Waste Pickup
                 <ArrowRight aria-hidden="true" />
               </Link>
             </Button>
             <Button asChild size="lg" variant="outline">
-              <Link href="/services">Explore services</Link>
+              <Link href="/services">Explore Services</Link>
             </Button>
           </div>
           <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
@@ -212,7 +213,15 @@ export function HomeView() {
           </div>
         </div>
 
-        <CoverageCard areas={areas} />
+        <div className="grid min-w-0 gap-4">
+          <CategoryImage
+            src={categories.data?.find((category) => category.image)?.image ?? null}
+            alt="Recyclable waste collected by EcoTrash"
+            className="aspect-[16/9] w-full rounded-3xl"
+            sizes="(min-width: 1024px) 40vw, 100vw"
+          />
+          <CoverageCard areas={areas} />
+        </div>
       </section>
 
       <section className="mt-14" aria-labelledby="home-categories-heading">
@@ -223,7 +232,7 @@ export function HomeView() {
           description="Accepted materials and BDT rates come live from the EcoTrash catalogue."
           action={
             <Button asChild variant="outline" size="sm">
-              <Link href="/categories">All categories</Link>
+              <Link href="/waste-categories">All categories</Link>
             </Button>
           }
         />
@@ -234,7 +243,7 @@ export function HomeView() {
         ) : categories.data && categories.data.length > 0 ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {categories.data.slice(0, 6).map((category) => (
-              <CategoryCard key={category.id} category={category} compact />
+              <CategoryCard key={category.id} category={category} />
             ))}
           </div>
         ) : (
@@ -281,7 +290,7 @@ export function HomeView() {
               Dhaka.
             </p>
             <Button asChild variant="outline" className="mt-5">
-              <Link href="/categories">See accepted categories</Link>
+              <Link href="/waste-categories">See accepted categories</Link>
             </Button>
           </div>
           <ul className="grid gap-3 sm:grid-cols-2">

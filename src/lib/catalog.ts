@@ -10,6 +10,7 @@ export interface ApiWasteCategory {
   id: string;
   name: string;
   description: string | null;
+  acceptedExamples: string | null;
   image: string;
   imagePublicId?: string | null;
   pricePerKg: number;
@@ -22,6 +23,7 @@ export interface ApiServiceArea {
   id: string;
   name: string;
   code: string;
+  city: string | null;
   description: string | null;
   isActive: boolean;
   createdAt?: string;

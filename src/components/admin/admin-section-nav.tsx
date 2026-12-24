@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
 const SECTIONS = [
-  { href: '/admin', label: 'Overview', icon: LayoutDashboard },
+  { href: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard },
   { href: '/admin/requests', label: 'Requests', icon: ClipboardList },
   { href: '/admin/categories', label: 'Categories', icon: Tags },
   { href: '/admin/operators', label: 'Operators', icon: UserRound },
@@ -16,7 +16,9 @@ const SECTIONS = [
 ] as const;
 
 function isActive(pathname: string, href: string): boolean {
-  return href === '/admin' ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+  return href === '/admin/dashboard'
+    ? pathname === href
+    : pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export function AdminSectionNav() {

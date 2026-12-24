@@ -21,9 +21,8 @@ export function CategoriesView() {
         <Badge variant="secondary">Waste categories</Badge>
         <h1 className="mt-4 text-h1 text-balance">Accepted materials and BDT rates.</h1>
         <p className="mt-4 text-lg text-muted-foreground">
-          Every card is read live from the EcoTrash catalogue API. Accepted examples come from
-          the catalogue description, and the rate is the price per kilogram in Bangladeshi Taka
-          (৳).
+          Every card is read live from the EcoTrash catalogue API. Accepted examples and the rate
+          are the price per kilogram in Bangladeshi Taka (৳).
         </p>
       </header>
 

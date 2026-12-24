@@ -30,6 +30,7 @@ export interface OperatorSummary {
   totalAssigned: number;
   approved: number;
   scheduled: number;
+  collected: number;
   awaitingPayment: number;
   completed: number;
   activeRequests: number;
@@ -136,6 +137,16 @@ export function collectOperatorRequest(
   return apiFetch(
     `${API_ROUTES.operatorCollectionRequests}/${encodeURIComponent(requestId)}/collect`,
     { method: 'POST', body: JSON.stringify(input) },
+  );
+}
+
+/** Confirms the server-calculated final amount for a COLLECTED request. */
+export function confirmOperatorFinalAmount(
+  requestId: string,
+): Promise<{ request: OperatorCollectionRequest }> {
+  return apiFetch(
+    `${API_ROUTES.operatorCollectionRequests}/${encodeURIComponent(requestId)}/confirm-final-amount`,
+    { method: 'POST', body: JSON.stringify({}) },
   );
 }
 

@@ -211,7 +211,8 @@ export function PaymentList() {
                   <TableHead>Request</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Amount</TableHead>
-                  <TableHead className="hidden xl:table-cell">Provider</TableHead>
+                  <TableHead className="hidden xl:table-cell">Transaction ID</TableHead>
+                  <TableHead className="hidden xl:table-cell">Method</TableHead>
                   <TableHead>
                     <span className="sr-only">Actions</span>
                   </TableHead>
@@ -240,6 +241,12 @@ export function PaymentList() {
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-right font-medium tabular-nums">
                       {formatBdt(payment.amount)}
+                    </TableCell>
+                    <TableCell
+                      className="hidden max-w-44 truncate font-mono text-xs text-muted-foreground xl:table-cell"
+                      title={payment.transactionId ?? payment.providerPaymentId ?? undefined}
+                    >
+                      {payment.transactionId ?? payment.providerPaymentId ?? '—'}
                     </TableCell>
                     <TableCell className="hidden text-muted-foreground xl:table-cell">
                       {payment.provider ?? '—'}
@@ -278,7 +285,10 @@ export function PaymentList() {
                     <MobileRecordField label="Amount">
                       <span className="font-medium tabular-nums">{formatBdt(payment.amount)}</span>
                     </MobileRecordField>
-                    <MobileRecordField label="Provider">
+                    <MobileRecordField label="Transaction ID">
+                      {payment.transactionId ?? payment.providerPaymentId ?? '—'}
+                    </MobileRecordField>
+                    <MobileRecordField label="Method">
                       {payment.provider ?? '—'}
                     </MobileRecordField>
                   </>

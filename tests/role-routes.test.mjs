@@ -10,8 +10,8 @@ import {
 import { isProtectedWorkspacePath } from '../src/lib/route-gate.ts';
 
 test('each role lands on its canonical console', () => {
-  assert.equal(homeRouteForRole('ADMIN'), '/admin');
-  assert.equal(homeRouteForRole('OPERATOR'), '/operator');
+  assert.equal(homeRouteForRole('ADMIN'), '/admin/dashboard');
+  assert.equal(homeRouteForRole('OPERATOR'), '/operator/dashboard');
   assert.equal(homeRouteForRole('CUSTOMER'), '/dashboard');
   assert.equal(homeRouteForRole(null), DEFAULT_AUTHENTICATED_ROUTE);
   assert.equal(homeRouteForRole(undefined), DEFAULT_AUTHENTICATED_ROUTE);
@@ -58,9 +58,9 @@ test('the workspace gate matches only protected prefixes', () => {
 });
 
 test('an explicit safe next wins over the role home', () => {
-  assert.equal(postAuthPath('/dashboard/requests/new', 'ADMIN'), '/dashboard/requests/new');
-  assert.equal(postAuthPath(null, 'ADMIN'), '/admin');
-  assert.equal(postAuthPath(null, 'OPERATOR'), '/operator');
+  assert.equal(postAuthPath('/dashboard/request-pickup', 'ADMIN'), '/dashboard/request-pickup');
+  assert.equal(postAuthPath(null, 'ADMIN'), '/admin/dashboard');
+  assert.equal(postAuthPath(null, 'OPERATOR'), '/operator/dashboard');
   assert.equal(postAuthPath(null, 'CUSTOMER'), '/dashboard');
-  assert.equal(postAuthPath('//evil.example', 'ADMIN'), '/admin');
+  assert.equal(postAuthPath('//evil.example', 'ADMIN'), '/admin/dashboard');
 });

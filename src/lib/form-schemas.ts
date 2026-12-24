@@ -36,6 +36,14 @@ export function isValidOptionalPhoneInput(raw: string): boolean {
   return /^\+?[1-9]\d{1,14}$/.test(normalized);
 }
 
+/** Required-phone variant: empty input is invalid, format rules are the same. */
+export function isValidRequiredPhoneInput(raw: string): boolean {
+  if (!raw.trim()) {
+    return false;
+  }
+  return isValidOptionalPhoneInput(raw);
+}
+
 export const objectIdSchema = z
   .string()
   .trim()
@@ -66,6 +74,15 @@ export const signUpSchema = z.object({
     .min(1, 'Enter your name.')
     .max(120, 'Keep the name under 120 characters.'),
   email: authEmailSchema,
+  phone: z
+    .string()
+    .trim()
+    .min(1, 'Enter your phone number.')
+    .max(20, 'Keep the phone number under 20 characters.')
+    .refine(
+      isValidRequiredPhoneInput,
+      'Enter a valid phone number in the 01XXXXXXXXX format.',
+    ),
   password: z
     .string()
     .min(8, 'Use at least 8 characters.')
@@ -88,6 +105,7 @@ export const categoryFormSchema = z.object({
       return Number.isFinite(price) && price >= 0 && price <= 1_000_000;
     }, 'Enter a price between 0 and 1,000,000 BDT.'),
   description: z.string().max(2000, 'Keep the description under 2,000 characters.'),
+  acceptedExamples: z.string().max(2000, 'Keep the accepted examples under 2,000 characters.'),
   isActive: z.boolean(),
 });
 export type CategoryFormValues = z.infer<typeof categoryFormSchema>;
@@ -136,6 +154,13 @@ export function createOperatorFormSchema(mode: OperatorFormMode) {
           code: 'custom',
           path: ['password'],
           message: 'Use at least 8 characters.',
+        });
+      }
+      if (!isValidRequiredPhoneInput(value.phone)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['phone'],
+          message: 'Enter the operator phone number in the 01XXXXXXXXX format.',
         });
       }
     });

@@ -1,7 +1,7 @@
 'use client';
 
 import { createAuthClient } from 'better-auth/react';
-import { jwtClient } from 'better-auth/client/plugins';
+import { inferAdditionalFields, jwtClient } from 'better-auth/client/plugins';
 import { env } from './env';
 
 /**
@@ -13,7 +13,18 @@ export const authClient = createAuthClient({
   fetchOptions: {
     credentials: 'include',
   },
-  plugins: [jwtClient()],
+  plugins: [
+    jwtClient(),
+    // Mirrors the server's `phone` additional user field collected at sign-up.
+    inferAdditionalFields({
+      user: {
+        phone: {
+          type: 'string',
+          required: false,
+        },
+      },
+    }),
+  ],
 });
 
 export type AuthSession = typeof authClient.$Infer.Session;

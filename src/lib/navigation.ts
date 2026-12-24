@@ -48,7 +48,7 @@ const CUSTOMER_ITEMS: readonly NavItem[] = [
 
 const OPERATOR_ITEMS: readonly NavItem[] = [
   {
-    href: '/operator',
+    href: '/operator/dashboard',
     label: 'Overview',
     description: 'Queue KPIs and recent assigned pickups',
     icon: LayoutDashboard,
@@ -59,11 +59,17 @@ const OPERATOR_ITEMS: readonly NavItem[] = [
     description: 'Schedule pickups and capture collections',
     icon: ClipboardList,
   },
+  {
+    href: '/operator/recycling',
+    label: 'Recycling',
+    description: 'Process paid collections per category',
+    icon: Recycle,
+  },
 ];
 
 const ADMIN_ITEMS: readonly NavItem[] = [
   {
-    href: '/admin',
+    href: '/admin/dashboard',
     label: 'Admin overview',
     description: 'Platform metrics and quick links',
     icon: ShieldCheck,
@@ -166,7 +172,13 @@ export function navItemsForRole(role: Role | null | undefined): readonly NavItem
 
 /** Root workspace links are exact-match only; nested links use a prefix match. */
 export function isRootNavHref(href: string): boolean {
-  return href === '/dashboard' || href === '/admin' || href === '/operator';
+  return (
+    href === '/dashboard' ||
+    href === '/admin' ||
+    href === '/admin/dashboard' ||
+    href === '/operator' ||
+    href === '/operator/dashboard'
+  );
 }
 
 function normalizePathname(pathname: string): string {
@@ -205,6 +217,12 @@ export function activeNavHref(
 }
 
 export function pageTitleForPath(pathname: string): string {
+  if (/^\/dashboard\/request-pickup\/?$/.test(pathname)) {
+    return 'New pickup request';
+  }
+  if (/^\/operator\/recycling\/?$/.test(pathname)) {
+    return 'Recycling';
+  }
   if (/^\/dashboard\/requests\/new\/?$/.test(pathname)) {
     return 'New pickup request';
   }

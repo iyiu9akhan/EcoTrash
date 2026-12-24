@@ -66,6 +66,7 @@ type DialogMode = 'create' | 'edit' | 'view' | null;
 const EMPTY_FORM: CategoryFormValues = {
   name: '',
   description: '',
+  acceptedExamples: '',
   pricePerKg: '',
   isActive: true,
 };
@@ -127,6 +128,7 @@ export function AdminCategories() {
     form.reset({
       name: category.name,
       description: category.description ?? '',
+      acceptedExamples: category.acceptedExamples ?? '',
       pricePerKg: String(category.pricePerKg),
       isActive: category.isActive,
     });
@@ -153,6 +155,9 @@ export function AdminCategories() {
           pricePerKg: price,
           isActive: values.isActive,
           ...(values.description.trim() ? { description: values.description.trim() } : {}),
+          ...(values.acceptedExamples.trim()
+            ? { acceptedExamples: values.acceptedExamples.trim() }
+            : {}),
           image: image.url,
           imagePublicId: image.publicId,
         });
@@ -534,6 +539,9 @@ export function AdminCategories() {
                 <DetailField label="Description">
                   {selected.description || 'No description'}
                 </DetailField>
+                <DetailField label="Accepted examples">
+                  {selected.acceptedExamples || 'Not set'}
+                </DetailField>
               </dl>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setMode(null)}>
@@ -592,6 +600,22 @@ export function AdminCategories() {
                   />
                   {formErrors.description ? (
                     <p className="text-xs text-destructive">{formErrors.description.message}</p>
+                  ) : null}
+                </div>
+                <div className="grid gap-2">
+                  <label htmlFor="category-accepted-examples" className="text-sm font-medium">
+                    Accepted waste examples
+                  </label>
+                  <Textarea
+                    id="category-accepted-examples"
+                    rows={2}
+                    maxLength={2000}
+                    placeholder="e.g. PET bottles, food containers, buckets"
+                    aria-invalid={formErrors.acceptedExamples ? true : undefined}
+                    {...form.register('acceptedExamples')}
+                  />
+                  {formErrors.acceptedExamples ? (
+                    <p className="text-xs text-destructive">{formErrors.acceptedExamples.message}</p>
                   ) : null}
                 </div>
                 <div className="grid gap-2">

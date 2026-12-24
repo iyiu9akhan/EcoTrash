@@ -195,7 +195,7 @@ export function OperatorDashboard() {
                 </Link>
               </Button>
               <Button asChild variant="outline" className="justify-start">
-                <Link href="/operator">
+                <Link href="/operator/dashboard">
                   <LayoutDashboard aria-hidden="true" />
                   Operator console
                 </Link>

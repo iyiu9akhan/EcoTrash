@@ -48,6 +48,7 @@ import { formatBangladeshPhoneForDisplay } from '@/lib/phone';
 import {
   collectOperatorRequest,
   completeOperatorRequest,
+  confirmOperatorFinalAmount,
   getOperatorRequest,
   scheduleOperatorRequest,
   updateOperatorRecycling,
@@ -78,7 +79,9 @@ export function OperatorRequestDetail({
   const [weights, setWeights] = useState<Record<string, string>>({});
   const [proof, setProof] = useState<UploadedImageValue | null | undefined>(undefined);
   const [notes, setNotes] = useState('');
+  const [collectionDate, setCollectionDate] = useState('');
   const [isCollecting, setIsCollecting] = useState(false);
+  const [isConfirmingAmount, setIsConfirmingAmount] = useState(false);
 
   const centersResource = useActiveRecyclingCenters();
   const activeCenters = centersResource.data ?? [];
@@ -143,6 +146,7 @@ export function OperatorRequestDetail({
     setWeights(Object.fromEntries(request.items.map((item) => [item.categoryId, ''])));
     setProof(undefined);
     setNotes('');
+    setCollectionDate(todayInDhaka());
     setCollectOpen(true);
   }
 
@@ -268,6 +272,9 @@ export function OperatorRequestDetail({
       const trimmedNotes = notes.trim();
       const { request: updated } = await collectOperatorRequest(request.id, {
         items,
+        ...(collectionDate
+          ? { collectedAt: new Date(`${collectionDate}T12:00:00+06:00`).toISOString() }
+          : {}),
         ...(proof
           ? { proofImage: proof.url, proofImagePublicId: proof.publicId }
           : {}),
@@ -275,13 +282,33 @@ export function OperatorRequestDetail({
       });
       resource.setData({ request: updated });
       setCollectOpen(false);
-      toast.success('Collection captured and final fee calculated');
+      toast.success('Collection recorded. Confirm the final amount next.');
     } catch (cause) {
       toast.error(
         cause instanceof ApiError ? cause.message : 'The collection could not be captured.',
       );
     } finally {
       setIsCollecting(false);
+    }
+  }
+
+  async function handleConfirmFinalAmount(): Promise<void> {
+    if (!request) {
+      return;
+    }
+    setIsConfirmingAmount(true);
+    try {
+      const { request: updated } = await confirmOperatorFinalAmount(request.id);
+      resource.setData({ request: updated });
+      toast.success('Final amount confirmed. The customer can now pay.');
+    } catch (cause) {
+      toast.error(
+        cause instanceof ApiError
+          ? cause.message
+          : 'The final amount could not be confirmed.',
+      );
+    } finally {
+      setIsConfirmingAmount(false);
     }
   }
 
@@ -333,6 +360,17 @@ export function OperatorRequestDetail({
             <Button type="button" variant="secondary" onClick={openCollect}>
               <Scale aria-hidden="true" />
               Capture collection
+            </Button>
+          ) : null}
+          {canOperate && request.status === 'COLLECTED' ? (
+            <Button
+              type="button"
+              onClick={() => void handleConfirmFinalAmount()}
+              disabled={isConfirmingAmount}
+              aria-busy={isConfirmingAmount}
+            >
+              <Wallet aria-hidden="true" />
+              {isConfirmingAmount ? 'Confirming…' : 'Confirm final amount'}
             </Button>
           ) : null}
           {canOperate && request.canProcessRecycling ? (
@@ -456,8 +494,14 @@ export function OperatorRequestDetail({
 
           <Panel
             title="Collection record"
-            description="Proof, notes and the final fee are written once the collection is captured."
+            description="Proof, notes and the final fee are written once the collection is captured and the amount confirmed."
           >
+            {request.status === 'COLLECTED' ? (
+              <p className="mb-4 rounded-xl border border-border/70 bg-secondary/40 px-4 py-3 text-sm">
+                Collection recorded. Confirm the final amount to calculate the fee and request
+                payment from the customer.
+              </p>
+            ) : null}
             {request.finalAmount === null &&
             request.collectedAt === null &&
             !request.collectionNotes &&
@@ -677,8 +721,10 @@ export function OperatorRequestDetail({
           <DialogHeader>
             <DialogTitle>Capture collection</DialogTitle>
             <DialogDescription>
-              Enter the actual weight for every material. The server multiplies each weight by
-              the saved per-kg rate and stores the final fee — you cannot edit prices or the fee.
+              Enter the actual weight (and collection date, if different from now) for every
+              material. Saving records the collection as COLLECTED; you then confirm the final
+              amount, which the server calculates from the saved per-kg rates — you cannot edit
+              prices or the fee.
             </DialogDescription>
           </DialogHeader>
 
@@ -720,6 +766,19 @@ export function OperatorRequestDetail({
                 </div>
               </div>
             ))}
+          </div>
+
+          <div className="grid gap-2">
+            <label htmlFor="collection-date" className="text-sm font-medium">
+              Collection date
+            </label>
+            <Input
+              id="collection-date"
+              type="date"
+              value={collectionDate}
+              max={todayInDhaka()}
+              onChange={(event) => setCollectionDate(event.target.value)}
+            />
           </div>
 
           <div className="grid gap-2">
@@ -776,7 +835,7 @@ export function OperatorRequestDetail({
               ) : (
                 <CheckCircle2 aria-hidden="true" />
               )}
-              {isCollecting ? 'Saving…' : 'Save collection & fee'}
+              {isCollecting ? 'Saving…' : 'Save collection'}
             </Button>
           </DialogFooter>
         </DialogContent>

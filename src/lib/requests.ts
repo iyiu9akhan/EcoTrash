@@ -84,6 +84,9 @@ export interface ApiCollectionRequest {
   finalAmount: number | null;
   currency: string;
   scheduledAt: string | null;
+  operator:
+    | { id: string; name?: string | null; email?: string | null; phone?: string | null }
+    | null;
   collectedAt: string | null;
   proofImage: string | null;
   collectionNotes: string | null;
@@ -129,11 +132,13 @@ export interface ApiPayment {
 export interface ApiCustomerSummary {
   totalRequests: number;
   openRequests: number;
+  pendingRequests: number;
   scheduledRequests: number;
   completedRequests: number;
   cancelledRequests: number;
   estimatedValue: number;
   finalValue: number;
+  totalWasteCollectedKg: number;
   paidAmount: number;
   paymentCount: number;
 }

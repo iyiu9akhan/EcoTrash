@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2, MoreHorizontal, Pencil, Plus, RefreshCw, UserRound } from 'lucide-react';
+import { Loader2, MoreHorizontal, Pencil, Plus, RefreshCw, Trash2, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -39,10 +39,13 @@ import {
 import {
   createOperatorAccount,
   deactivateOperator,
+  getOperator,
   listOperators,
   listRecyclingCenters,
   listServiceAreas,
   updateOperator,
+  type OperatorAssignedRequest,
+  type OperatorStatistics,
 } from '@/lib/admin';
 import { ApiError, type ApiUser } from '@/lib/api-client';
 import {
@@ -91,6 +94,11 @@ export function AdminOperators() {
   const formErrors = form.formState.errors;
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<ApiUser | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ApiUser | null>(null);
+  const [operatorDetail, setOperatorDetail] = useState<{
+    statistics: OperatorStatistics | null;
+    assignedRequests: OperatorAssignedRequest[];
+  } | null>(null);
 
   const resource = useApiResource(
     (signal) =>
@@ -139,6 +147,15 @@ export function AdminOperators() {
   function openView(operator: ApiUser): void {
     setSelected(operator);
     setMode('view');
+    setOperatorDetail(null);
+    void getOperator(operator.id)
+      .then((detail) =>
+        setOperatorDetail({
+          statistics: detail.statistics ?? null,
+          assignedRequests: detail.assignedRequests ?? [],
+        }),
+      )
+      .catch(() => setOperatorDetail({ statistics: null, assignedRequests: [] }));
   }
 
   function openEdit(operator: ApiUser): void {
@@ -164,7 +181,7 @@ export function AdminOperators() {
           name: values.name.trim(),
           email: values.email.trim(),
           password: values.password,
-          ...(phone ? { phone } : {}),
+          phone,
           ...(values.serviceAreaId ? { serviceAreaId: values.serviceAreaId } : {}),
           ...(values.recyclingCenterId ? { recyclingCenterId: values.recyclingCenterId } : {}),
         });
@@ -204,8 +221,8 @@ export function AdminOperators() {
     }
     setPendingId(deactivateTarget.id);
     try {
-      await deactivateOperator(deactivateTarget.id);
-      toast.success('Operator deactivated');
+      const result = await deactivateOperator(deactivateTarget.id);
+      toast.success(result.deleted ? 'Operator deleted' : 'Operator deactivated');
       setDeactivateTarget(null);
       resource.reload();
     } catch (cause) {
@@ -217,12 +234,36 @@ export function AdminOperators() {
     }
   }
 
+  async function confirmDelete(): Promise<void> {
+    if (!deleteTarget) {
+      return;
+    }
+    setPendingId(deleteTarget.id);
+    try {
+      const result = await deactivateOperator(deleteTarget.id);
+      toast.success(
+        result.deleted
+          ? 'Unused operator deleted'
+          : 'Operator has collection records, so it was deactivated instead',
+      );
+      setDeleteTarget(null);
+      setMode(null);
+      resource.reload();
+    } catch (cause) {
+      toast.error(
+        cause instanceof ApiError ? cause.message : 'The operator could not be deleted.',
+      );
+    } finally {
+      setPendingId(null);
+    }
+  }
+
   return (
     <div>
       <DashboardPageHeader
         eyebrow="Admin"
         title="Operators"
-        description="Create OPERATOR accounts and manage their service-area and recycling-center assignments. Accounts are deactivated, never deleted, so collection history stays intact."
+        description="Create OPERATOR accounts and manage their service-area and recycling-center assignments. Unused operators can be deleted; operators with collection history are deactivated so records stay intact."
         actions={
           <>
             <Button
@@ -412,6 +453,13 @@ export function AdminOperators() {
                               Activate
                             </DropdownMenuItem>
                           )}
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onSelect={() => setDeleteTarget(operator)}
+                          >
+                            <Trash2 aria-hidden="true" />
+                            Delete operator
+                          </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -482,6 +530,16 @@ export function AdminOperators() {
                         Activate
                       </Button>
                     )}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      onClick={() => setDeleteTarget(operator)}
+                    >
+                      <Trash2 aria-hidden="true" />
+                      Delete
+                    </Button>
                   </>
                 }
               />
@@ -535,6 +593,54 @@ export function AdminOperators() {
                   {centerName(selected.recyclingCenterId)}
                 </DetailField>
               </dl>
+              {operatorDetail?.statistics ? (
+                <>
+                  <dl className="grid gap-3 sm:grid-cols-2">
+                    <DetailField label="Assigned requests">
+                      {operatorDetail.statistics.assignedRequests}
+                    </DetailField>
+                    <DetailField label="Completed requests">
+                      {operatorDetail.statistics.completedRequests}
+                    </DetailField>
+                    <DetailField label="Collected weight">
+                      {operatorDetail.statistics.collectedWeightKg} kg
+                    </DetailField>
+                    <DetailField label="Recycled weight">
+                      {operatorDetail.statistics.recyclableWeightKg} kg
+                    </DetailField>
+                    <DetailField label="Non-recyclable weight">
+                      {operatorDetail.statistics.nonRecyclableWeightKg} kg
+                    </DetailField>
+                  </dl>
+                  <div>
+                    <p className="text-sm font-medium">Recent assigned requests</p>
+                    {operatorDetail.assignedRequests.length > 0 ? (
+                      <ul className="mt-2 grid gap-1.5 text-sm">
+                        {operatorDetail.assignedRequests.map((assigned) => (
+                          <li
+                            key={assigned.id}
+                            className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-muted/40 px-3 py-2"
+                          >
+                            <a
+                              href={`/admin/requests/${assigned.id}`}
+                              className="font-medium text-primary hover:underline"
+                            >
+                              {assigned.requestNumber ?? assigned.id.slice(-8).toUpperCase()}
+                            </a>
+                            <span className="text-muted-foreground">{assigned.status}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        No assigned requests yet.
+                      </p>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">Loading collection statistics…</p>
+              )}
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setMode(null)}>
                   Close
@@ -712,6 +818,20 @@ export function AdminOperators() {
         confirmLabel="Deactivate operator"
         onConfirm={() => void confirmDeactivate()}
         isPending={pendingId === deactivateTarget?.id}
+      />
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeleteTarget(null);
+          }
+        }}
+        title="Delete this operator?"
+        description="Operators with no assigned requests are deleted permanently. Operators with collection records are only deactivated instead, so their history stays intact."
+        confirmLabel="Delete operator"
+        onConfirm={() => void confirmDelete()}
+        isPending={pendingId === deleteTarget?.id}
       />
     </div>
   );

@@ -66,25 +66,31 @@ export function OperatorOverview() {
       {summaryResource.error ? (
         <DashboardError message={summaryResource.error} onRetry={summaryResource.reload} />
       ) : (
-        <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-5">
           {summary ? (
             <>
               <Metric
-                label="Ready to schedule"
+                label="Total Assigned"
+                value={summary.totalAssigned}
+                detail="Every pickup ever assigned to you"
+                icon={ClipboardList}
+              />
+              <Metric
+                label="New Assigned"
                 value={summary.approved}
                 detail="Approved pickups waiting for a date and time"
                 icon={CalendarClock}
               />
               <Metric
-                label="Scheduled"
+                label="Scheduled Pickups"
                 value={summary.scheduled}
                 detail="Confirmed pickups still to collect"
                 icon={Clock3}
               />
               <Metric
-                label="Awaiting payment"
-                value={summary.awaitingPayment}
-                detail={`${formatBdt(summary.awaitingPaymentValue)} billed to customers`}
+                label="Collected"
+                value={summary.collected}
+                detail="Collected weights recorded, amount to confirm"
                 icon={Wallet}
               />
               <Metric

@@ -53,11 +53,16 @@ export interface AdminOverviewSummary {
     total: number;
     byStatus: Record<RequestStatus, number>;
     pendingReview: number;
+    scheduled: number;
+    completed: number;
   };
+  customers: { total: number };
   operators: { active: number; total: number };
   categories: { active: number; total: number };
   serviceAreas: { active: number; total: number };
   recyclingCenters: { active: number; total: number };
+  waste: { collectedKg: number; recycledKg: number };
+  revenue: { total: number };
 }
 
 export interface ListParams {
@@ -170,6 +175,17 @@ export function deleteAdminRequest(requestId: string): Promise<void> {
   );
 }
 
+/** Admin cancel before collection (backend rejects once collection starts). */
+export function cancelAdminRequest(
+  requestId: string,
+  reason?: string,
+): Promise<{ request: AdminCollectionRequest }> {
+  return apiFetch(
+    `${API_ROUTES.adminCollectionRequests}/${encodeURIComponent(requestId)}/cancel`,
+    { method: 'POST', body: JSON.stringify(reason?.trim() ? { reason: reason.trim() } : {}) },
+  );
+}
+
 /**
  * Approves the weight guardrail for a request awaiting collection. The reason
  * is stored in the request's status history and shown on the operator capture.
@@ -218,10 +234,34 @@ export function listOperators(
   );
 }
 
+export interface OperatorStatistics {
+  assignedRequests: number;
+  completedRequests: number;
+  collectedWeightKg: number;
+  recyclableWeightKg: number;
+  nonRecyclableWeightKg: number;
+}
+
+export interface OperatorAssignedRequest {
+  id: string;
+  requestNumber: string | null;
+  status: RequestStatus;
+  paymentStatus: string;
+  createdAt: string;
+  scheduledAt: string | null;
+  collectedAt: string | null;
+  estimatedTotal: number;
+  finalAmount: number | null;
+}
+
 export function getOperator(
   operatorId: string,
   signal?: AbortSignal,
-): Promise<{ user: ApiUser }> {
+): Promise<{
+  user: ApiUser;
+  statistics?: OperatorStatistics;
+  assignedRequests?: OperatorAssignedRequest[];
+}> {
   return apiFetch(`${API_ROUTES.operators}/${encodeURIComponent(operatorId)}`, signalInit(signal));
 }
 
@@ -249,7 +289,12 @@ export function updateOperator(
   });
 }
 
-export function deactivateOperator(operatorId: string): Promise<{ user: ApiUser }> {
+export function deactivateOperator(operatorId: string): Promise<{
+  deleted?: boolean;
+  deactivated?: boolean;
+  user?: ApiUser;
+  operatorId?: string;
+}> {
   return apiFetch(`${API_ROUTES.operators}/${encodeURIComponent(operatorId)}`, {
     method: 'DELETE',
   });
@@ -260,6 +305,7 @@ export function deactivateOperator(operatorId: string): Promise<{ user: ApiUser 
 export interface CategoryInput {
   name: string;
   description?: string;
+  acceptedExamples?: string;
   pricePerKg: number;
   isActive?: boolean;
   image?: string;
@@ -321,6 +367,7 @@ export function deleteCategory(categoryId: string): Promise<void> {
 export interface ServiceAreaInput {
   name: string;
   code: string;
+  city?: string;
   description?: string;
   isActive?: boolean;
 }

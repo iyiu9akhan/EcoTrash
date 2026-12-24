@@ -1,11 +1,12 @@
 import Link from 'next/link';
-import { Leaf, Mail, MapPin } from 'lucide-react';
+import { Leaf, Mail, MapPin, Phone } from 'lucide-react';
+import { getActiveCategories } from '@/lib/catalog';
 
 const EXPLORE_LINKS = [
   { href: '/', label: 'Home' },
   { href: '/about', label: 'About Us' },
   { href: '/services', label: 'Services' },
-  { href: '/categories', label: 'Waste Categories' },
+  { href: '/waste-categories', label: 'Waste Categories' },
 ] as const;
 
 const LEGAL_LINKS = [
@@ -17,12 +18,16 @@ const SOCIAL_LINKS = [
   { href: 'https://www.facebook.com', label: 'Facebook' },
   { href: 'https://www.instagram.com', label: 'Instagram' },
   { href: 'https://www.linkedin.com', label: 'LinkedIn' },
+  { href: 'https://x.com', label: 'X' },
 ] as const;
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  // Category links are read live from the catalogue API; a catalogue outage
+  // must never break the footer, so failures fall back to no links.
+  const categories = await getActiveCategories().catch(() => []);
   return (
     <footer className="mt-10 border-t border-border/70 bg-card/50">
-      <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.4fr_0.7fr_0.7fr_1fr] lg:px-8">
+      <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.4fr_0.7fr_0.7fr_0.8fr_1fr] lg:px-8">
         <div className="min-w-0">
           <p className="inline-flex items-center gap-2 font-display text-lg font-semibold">
             <span className="grid size-8 place-items-center rounded-[0.8rem_0.8rem_0.8rem_0.3rem] bg-primary text-primary-foreground">
@@ -65,6 +70,22 @@ export function SiteFooter() {
           </ul>
         </nav>
 
+        <nav aria-label="Waste categories">
+          <h2 className="text-eyebrow font-semibold uppercase text-foreground">Waste Categories</h2>
+          <ul className="mt-3 grid gap-2 text-sm">
+            {categories.slice(0, 6).map((category) => (
+              <li key={category.id}>
+                <Link
+                  href="/waste-categories"
+                  className="inline-flex min-h-8 items-center text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
+                >
+                  {category.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
         <nav aria-label="Legal">
           <h2 className="text-eyebrow font-semibold uppercase text-foreground">Legal</h2>
           <ul className="mt-3 grid gap-2 text-sm">
@@ -99,6 +120,15 @@ export function SiteFooter() {
                 className="underline-offset-4 hover:text-primary hover:underline"
               >
                 hello@ecotrash.example
+              </a>
+            </li>
+            <li className="flex items-start gap-2">
+              <Phone className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+              <a
+                href="tel:+8801000000000"
+                className="underline-offset-4 hover:text-primary hover:underline"
+              >
+                +880 1000-000000
               </a>
             </li>
             <li className="flex items-start gap-2">

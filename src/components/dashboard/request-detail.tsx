@@ -139,7 +139,7 @@ export function RequestDetail({ requestId }: { requestId: string }) {
             </Button>
           ) : null}
           <Button asChild>
-            <Link href="/dashboard/requests/new">
+            <Link href="/dashboard/request-pickup">
               <Plus aria-hidden="true" />
               New request
             </Link>
@@ -361,6 +361,19 @@ export function RequestDetail({ requestId }: { requestId: string }) {
               {request.scheduledAt ? (
                 <DetailRow label="Scheduled">{formatDhakaDateTime(request.scheduledAt)}</DetailRow>
               ) : null}
+              <DetailRow label="Assigned operator">
+                {request.operator
+                  ? [
+                      request.operator.name ?? 'Assigned operator',
+                      request.operator.phone
+                        ? formatBangladeshPhoneForDisplay(request.operator.phone)
+                        : null,
+                      request.operator.email,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
+                  : 'Not assigned yet'}
+              </DetailRow>
               {request.instructions ? (
                 <DetailRow label="Instructions">{request.instructions}</DetailRow>
               ) : null}

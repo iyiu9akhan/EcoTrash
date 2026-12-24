@@ -88,7 +88,7 @@ export function RequestList() {
               Refresh
             </Button>
             <Button asChild>
-              <Link href="/dashboard/requests/new">
+              <Link href="/dashboard/request-pickup">
                 <Plus aria-hidden="true" />
                 New request
               </Link>
@@ -171,7 +171,7 @@ export function RequestList() {
           }
           action={
             <Button asChild size="sm">
-              <Link href="/dashboard/requests/new">
+              <Link href="/dashboard/request-pickup">
                 <Plus aria-hidden="true" />
                 New request
               </Link>

@@ -21,7 +21,7 @@ const PUBLIC_LINKS = [
   { href: '/', label: 'Home' },
   { href: '/about', label: 'About Us' },
   { href: '/services', label: 'Services' },
-  { href: '/categories', label: 'Waste Categories' },
+  { href: '/waste-categories', label: 'Waste Categories' },
 ] as const;
 
 function isActivePath(pathname: string, href: string): boolean {

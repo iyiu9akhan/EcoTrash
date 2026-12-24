@@ -1,17 +1,18 @@
 'use client';
 
-import { ClipboardList, LayoutDashboard } from 'lucide-react';
+import { ClipboardList, LayoutDashboard, Recycle } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
 const SECTIONS = [
-  { href: '/operator', label: 'Overview', icon: LayoutDashboard },
+  { href: '/operator/dashboard', label: 'Overview', icon: LayoutDashboard },
   { href: '/operator/requests', label: 'Assigned requests', icon: ClipboardList },
+  { href: '/operator/recycling', label: 'Recycling', icon: Recycle },
 ] as const;
 
 function isActive(pathname: string, href: string): boolean {
-  return href === '/operator'
+  return href === '/operator/dashboard'
     ? pathname === href
     : pathname === href || pathname.startsWith(`${href}/`);
 }

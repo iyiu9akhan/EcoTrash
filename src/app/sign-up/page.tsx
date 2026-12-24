@@ -23,6 +23,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { clearAccessToken, getCurrentUser } from '@/lib/api-client';
 import { authClient } from '@/lib/auth-client';
 import { signUpSchema, type SignUpValues } from '@/lib/form-schemas';
+import { normalizeBangladeshPhone } from '@/lib/phone';
 import {
   POST_AUTH_CONTINUE_ROUTE,
   homeRouteForRole,
@@ -50,7 +51,7 @@ function SignUpForm() {
   const form = useForm<SignUpValues>({
     resolver: zodResolver(signUpSchema),
     mode: 'onTouched',
-    defaultValues: { name: '', email: '', password: '' },
+    defaultValues: { name: '', email: '', phone: '', password: '' },
   });
   const { isSubmitting } = form.formState;
 
@@ -60,6 +61,7 @@ function SignUpForm() {
     const { error: signUpError } = await authClient.signUp.email({
       name: values.name.trim(),
       email: values.email.trim(),
+      phone: normalizeBangladeshPhone(values.phone),
       password: values.password,
       callbackURL: `${window.location.origin}${safeNext ?? POST_AUTH_CONTINUE_ROUTE}`,
     });
@@ -130,6 +132,26 @@ function SignUpForm() {
                     autoComplete="email"
                     inputMode="email"
                     placeholder="you@example.com"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="phone"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Phone</FormLabel>
+                <FormControl>
+                  <Input
+                    type="tel"
+                    autoComplete="tel"
+                    inputMode="tel"
+                    placeholder="01XXXXXXXXX"
                     {...field}
                   />
                 </FormControl>

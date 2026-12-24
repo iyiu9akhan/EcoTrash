@@ -2,6 +2,18 @@
 
 Next.js 16 + React 19 + TypeScript web frontend for the EcoTrash project.
 
+- Live frontend: https://ecotrash-client.vercel.app
+- Live backend: https://ecotrash-server.vercel.app
+- Repository: https://github.com/iyiu9akhan/EcoTrash
+
+Demo accounts (created by the backend `dev:e2e` seed script; demo only):
+
+| Role | Email | Password |
+| ---- | ----- | -------- |
+| Admin | `test.admin@ecotrash.local` | `EcoTrash#2026` |
+| Operator | `test.operator1@ecotrash.local` | `EcoTrash#2026` |
+| Customer | `test.customer1@ecotrash.local` | `EcoTrash#2026` |
+
 ## Requirements
 
 - Node.js >= 22
@@ -49,6 +61,9 @@ spacing and component conventions.
 
 - `src/lib/auth-client.ts` wraps `better-auth/react` with
   `credentials: 'include'` (the session cookie is shared across localhost ports).
+  Email/password sign-up collects a required, validated phone number (sent as
+  the Better Auth `phone` additional field and stored on the server profile);
+  Google sign-in users have no phone until they add one from their profile.
 - `src/lib/api-client.ts` mints a short-lived JWT from `/api/auth/token`,
   caches it in memory until shortly before expiry, and attaches
   `Authorization: Bearer <token>` to every API call.
@@ -56,7 +71,7 @@ spacing and component conventions.
   server profile from `GET /api/me`.
 - `src/lib/role-routes.ts` is the single source of truth for post-auth
   landing: an explicit safe `next` path wins, otherwise the server-verified
-  role decides (`ADMIN` → `/admin`, `OPERATOR` → `/operator`, `CUSTOMER` →
+  role decides (`ADMIN` → `/admin/dashboard`, `OPERATOR` → `/operator/dashboard`, `CUSTOMER` →
   `/dashboard`). OAuth returns through `/auth/continue`, which resolves the
   same way. Role and ownership guards still run on every destination and API
   call.
@@ -82,17 +97,19 @@ spacing and component conventions.
 | `/sign-up`   | Public - always creates a CUSTOMER   |
 | `/dashboard` | Any signed-in user - role overview: customer impact/payments, operator workload/schedule, or admin executive snapshot |
 | `/dashboard/requests` | CUSTOMER - own pickup requests with search, filters, sorting and pagination |
-| `/dashboard/requests/new` | CUSTOMER - multi-section request form |
+| `/dashboard/request-pickup` | CUSTOMER - multi-section request form (old `/dashboard/requests/new` redirects here) |
 | `/dashboard/requests/[requestId]` | CUSTOMER - own request detail, timeline and cancellation |
 | `/dashboard/payments` | CUSTOMER - own payment history with search, filters, sorting and pagination |
 | `/dashboard/payments/[paymentId]` | CUSTOMER - own payment detail |
 | `/dashboard/profile` | Any signed-in user - own contact details and image |
 | `/dashboard/assistant` | Any signed-in user - recycling assistant chat |
 | `/dashboard/notifications` | Any signed-in user - own notifications with read state |
-| `/operator`  | OPERATOR or ADMIN - queue KPIs, analytics charts and recent assignments |
+| `/waste-categories` | Public - live active categories with accepted examples and BDT rates (old `/categories` redirects here) |
+| `/operator/dashboard`  | OPERATOR or ADMIN - queue KPIs, analytics charts and recent assignments (old `/operator` redirects here) |
 | `/operator/requests` | OPERATOR - assigned request queue with search, filters, sorting and pagination (ADMIN can read) |
-| `/operator/requests/[requestId]` | OPERATOR - schedule confirmation and collection capture |
-| `/admin`     | ADMIN only - platform overview, analytics charts and quick links |
+| `/operator/requests/[requestId]` | OPERATOR - schedule confirmation, collection capture and recycling |
+| `/operator/recycling` | OPERATOR - paid collections waiting for per-category recycling processing |
+| `/admin/dashboard`     | ADMIN only - platform overview, analytics charts and quick links (old `/admin` redirects here) |
 | `/admin/requests` | ADMIN - review, approve, reject and reassign pickup requests |
 | `/admin/requests/[requestId]` | ADMIN - request detail and assignment actions |
 | `/admin/categories` | ADMIN - waste category CRUD |
@@ -102,32 +119,38 @@ spacing and component conventions.
 
 ## Operator workspace
 
-`/operator` is the collection workspace for `OPERATOR` accounts (an `ADMIN`
+`/operator/dashboard` is the collection workspace for `OPERATOR` accounts (an `ADMIN`
 may read it). Its sidebar and section tabs are strictly role-scoped:
-**Overview** shows assigned KPIs and recent pickups, and **Assigned requests**
+**Overview** shows assigned KPIs and recent pickups, **Assigned requests**
 lists only the requests assigned to the signed-in operator with filters,
-pagination, desktop tables and stacked mobile cards.
+pagination, desktop tables and stacked mobile cards, and **Recycling** lists
+paid collections still waiting for per-category processing.
 
 On an assigned request detail the operator can:
 
 - confirm the pickup schedule with a Dhaka date and time (`APPROVED` →
-  `SCHEDULED`), and
+  `SCHEDULED`),
 - capture the collection: one actual weight in kg per material, an optional
-  Cloudinary proof photo, notes and the server-recorded timestamp.
+  Cloudinary proof photo, notes and a collection date. Capture saves status
+  `COLLECTED`, and
+- confirm the final amount: the server multiplies actual kg by the saved
+  per-kg snapshots, persists the final BDT fee and moves the request to
+  `AWAITING_PAYMENT`.
 
-Saved per-kg rates are read-only in the UI. The preview total is display only;
-the server multiplies actual kg by the saved snapshots, persists the final BDT
-fee and moves the request to `AWAITING_PAYMENT`. The customer request and
+Saved per-kg rates are read-only in the UI. The preview total is display only.
+The customer request and
 payment screens then show the actual weights, proof, final fee and a payment
-call to action.
+call to action. After verified payment (`PAID`), the operator records the
+recycling split per category and completes the request.
 
 ## Dashboards and analytics
 
 Each role dashboard reads `GET /api/analytics`, which the server scopes from
 the authenticated profile: customers see only their own requests, operators
 only their assigned ones, and admins the whole platform. Recharts renders the
-seven aggregation views (waste by category, recyclable split, monthly
-collections, verified monthly revenue, area totals, recycling-center
+eight aggregation views (waste by category, recyclable split, monthly
+collections, monthly requests, verified monthly revenue, area totals,
+recycling-center
 performance and status distribution) with accessible labels, explicit
 loading/error states and honest empty states - no placeholder metrics.
 

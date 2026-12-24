@@ -34,11 +34,14 @@ test('form phone validation agrees with the canonical phone helper', () => {
   }
 });
 
-test('sign-up requires a name, a valid email and 8+ character password', () => {
-  assert.equal(signUpSchema.safeParse({ name: 'A', email: 'a@b.co', password: '12345678' }).success, true);
-  assert.equal(signUpSchema.safeParse({ name: '', email: 'a@b.co', password: '12345678' }).success, false);
-  assert.equal(signUpSchema.safeParse({ name: 'A', email: 'not-an-email', password: '12345678' }).success, false);
-  assert.equal(signUpSchema.safeParse({ name: 'A', email: 'a@b.co', password: 'short' }).success, false);
+test('sign-up requires a name, a valid email, a valid phone and 8+ character password', () => {
+  const base = { name: 'A', email: 'a@b.co', phone: '01700000000', password: '12345678' };
+  assert.equal(signUpSchema.safeParse(base).success, true);
+  assert.equal(signUpSchema.safeParse({ ...base, name: '' }).success, false);
+  assert.equal(signUpSchema.safeParse({ ...base, email: 'not-an-email' }).success, false);
+  assert.equal(signUpSchema.safeParse({ ...base, password: 'short' }).success, false);
+  assert.equal(signUpSchema.safeParse({ ...base, phone: '' }).success, false);
+  assert.equal(signUpSchema.safeParse({ name: 'A', email: 'a@b.co', password: '12345678' }).success, false);
 });
 
 test('sign-in requires both credentials without counting password length', () => {
@@ -51,7 +54,7 @@ test('sign-in requires both credentials without counting password length', () =>
 });
 
 test('category form mirrors the server price range and required name', () => {
-  const base = { name: 'Plastic', pricePerKg: '12.5', description: '', isActive: true };
+  const base = { name: 'Plastic', pricePerKg: '12.5', description: '', acceptedExamples: '', isActive: true };
   assert.equal(categoryFormSchema.safeParse(base).success, true);
   assert.equal(categoryFormSchema.safeParse({ ...base, pricePerKg: '0' }).success, true);
   assert.equal(categoryFormSchema.safeParse({ ...base, pricePerKg: '-1' }).success, false);
@@ -96,7 +99,7 @@ test('operator phone accepts 01XXXXXXXXX and rejects malformed numbers', () => {
   const schema = createOperatorFormSchema('create');
 
   assert.equal(schema.safeParse({ ...values, phone: '01700000000' }).success, true);
-  assert.equal(schema.safeParse({ ...values, phone: '' }).success, true);
+  assert.equal(schema.safeParse({ ...values, phone: '' }).success, false);
   for (const phone of ['0123', '0170000000', '017000000000', 'abc']) {
     assert.equal(schema.safeParse({ ...values, phone }).success, false, phone);
   }

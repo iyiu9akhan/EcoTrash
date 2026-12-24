@@ -52,6 +52,11 @@ export interface AnalyticsMonthlyRevenueRow {
   paymentCount: number;
 }
 
+export interface AnalyticsMonthlyRequestRow {
+  month: string;
+  requestCount: number;
+}
+
 export interface AnalyticsAreaRow {
   serviceAreaId: string | null;
   name: string;
@@ -83,6 +88,7 @@ export interface Analytics {
   wasteByCategory: AnalyticsCategoryRow[];
   recyclingSplit: AnalyticsRecyclingSplit;
   monthlyCollections: AnalyticsMonthlyCollectionRow[];
+  monthlyRequests: AnalyticsMonthlyRequestRow[];
   monthlyRevenue: AnalyticsMonthlyRevenueRow[];
   areaCollections: AnalyticsAreaRow[];
   centerPerformance: AnalyticsCenterRow[];

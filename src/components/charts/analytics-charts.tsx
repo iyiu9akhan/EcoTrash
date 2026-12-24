@@ -386,6 +386,56 @@ export function MonthlyCollectionsChart({
   );
 }
 
+// ------------------------------------------------------------ monthly requests
+
+export function MonthlyRequestsChart({
+  data,
+  isLoading,
+  error,
+  onRetry,
+}: { data: Analytics['monthlyRequests'] } & ChartStateProps) {
+  return (
+    <ChartFrame
+      title="Monthly requests"
+      description="Pickup requests created per month (Asia/Dhaka)."
+      isLoading={isLoading}
+      error={error}
+      onRetry={onRetry}
+      isEmpty={data.length === 0}
+      emptyTitle="No requests yet"
+      emptyDescription="Monthly request totals appear after customers submit pickup requests."
+      summary={
+        data.length > 0
+          ? `Requests: ${data
+              .map((row) => `${monthLongLabel(row.month)} ${row.requestCount}`)
+              .join(', ')}.`
+          : undefined
+      }
+      height={260}
+    >
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} margin={{ top: 8, right: 12, bottom: 4, left: 0 }} accessibilityLayer>
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={GRID_STROKE} />
+          <XAxis dataKey="month" tick={AXIS_TICK} tickFormatter={(value) => monthShortLabel(String(value))} />
+          <YAxis tick={AXIS_TICK} width={44} allowDecimals={false} />
+          <Tooltip
+            contentStyle={TOOLTIP_STYLE}
+            labelFormatter={(label) => monthLongLabel(String(label))}
+            formatter={(value) => [Number(value), 'Requests']}
+          />
+          <Bar
+            dataKey="requestCount"
+            name="Requests"
+            fill="var(--chart-2)"
+            radius={[6, 6, 0, 0]}
+            maxBarSize={36}
+          />
+        </BarChart>
+      </ResponsiveContainer>
+    </ChartFrame>
+  );
+}
+
 // ------------------------------------------------------------ monthly revenue
 
 export function MonthlyRevenueChart({

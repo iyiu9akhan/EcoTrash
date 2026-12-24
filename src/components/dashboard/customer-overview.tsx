@@ -61,7 +61,7 @@ export function CustomerOverview() {
         description="Requests, saved estimates and payments from your own EcoTrash account."
         actions={
           <Button asChild>
-            <Link href="/dashboard/requests/new">
+            <Link href="/dashboard/request-pickup">
               <Plus aria-hidden="true" />
               New pickup request
             </Link>
@@ -72,29 +72,41 @@ export function CustomerOverview() {
       {summaryResource.error ? (
         <DashboardError message={summaryResource.error} onRetry={summaryResource.reload} />
       ) : (
-        <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {summary ? (
             <>
               <Metric
-                label="Open requests"
-                value={summary.openRequests}
-                detail="Awaiting approval, scheduling or pickup"
+                label="Total Requests"
+                value={summary.totalRequests}
+                detail="Every pickup request you have submitted"
                 icon={Clock3}
               />
               <Metric
-                label="Completed"
+                label="Pending"
+                value={summary.pendingRequests}
+                detail="Submitted and waiting for admin review"
+                icon={Clock3}
+              />
+              <Metric
+                label="Scheduled Pickups"
+                value={summary.scheduledRequests}
+                detail="Confirmed pickups still to collect"
+                icon={Clock3}
+              />
+              <Metric
+                label="Completed Collections"
                 value={summary.completedRequests}
                 detail="Paid or completed collections"
                 icon={CheckCircle2}
               />
               <Metric
-                label="Estimated value"
-                value={formatBdt(summary.estimatedValue)}
-                detail="Saved estimates across your requests"
-                icon={Wallet}
+                label="Total Waste Collected"
+                value={`${summary.totalWasteCollectedKg} kg`}
+                detail="Actual weighed waste from your completed pickups"
+                icon={CheckCircle2}
               />
               <Metric
-                label="Paid to date"
+                label="Total Amount Paid"
                 value={formatBdt(summary.paidAmount)}
                 detail={`${summary.paymentCount} payment${summary.paymentCount === 1 ? '' : 's'} recorded`}
                 icon={Wallet}
@@ -105,7 +117,7 @@ export function CustomerOverview() {
               <span role="status" className="sr-only">
                 Loading your pickup summary…
               </span>
-              {Array.from({ length: 4 }, (_, index) => (
+              {Array.from({ length: 6 }, (_, index) => (
                 <Skeleton key={index} className="h-28 w-full rounded-2xl" />
               ))}
             </>
@@ -215,7 +227,7 @@ export function CustomerOverview() {
               description="Tell us what you have and we will handle the collection, weighing and recycling."
               action={
                 <Button asChild size="sm">
-                  <Link href="/dashboard/requests/new">
+                  <Link href="/dashboard/request-pickup">
                     <Plus aria-hidden="true" />
                     Create your first request
                   </Link>
@@ -272,7 +284,7 @@ export function CustomerOverview() {
                 </Link>
               </Button>
               <Button asChild variant="outline" className="justify-start">
-                <Link href="/categories">
+                <Link href="/waste-categories">
                   <Tags aria-hidden="true" />
                   Browse categories
                 </Link>

@@ -34,7 +34,7 @@ const PIPELINE: ReadonlyArray<{ status: RequestStatus; label: string }> = [
 
 const CONSOLE_SHORTCUTS = [
   {
-    href: '/admin',
+    href: '/admin/dashboard',
     label: 'Admin overview',
     description: 'Platform totals and the full analytics section.',
     icon: LayoutDashboard,
@@ -110,7 +110,7 @@ export function AdminDashboard() {
               Refresh
             </Button>
             <Button asChild>
-              <Link href="/admin">
+              <Link href="/admin/dashboard">
                 <LayoutDashboard aria-hidden="true" />
                 Open admin console
               </Link>
