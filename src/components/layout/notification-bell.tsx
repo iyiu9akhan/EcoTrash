@@ -47,7 +47,7 @@ export function NotificationBell({ enabled, role }: NotificationBellProps) {
         {unreadCount > 0 ? (
           <span
             aria-hidden="true"
-            className="absolute -top-0.5 -right-0.5 grid min-w-4.5 place-items-center rounded-full bg-destructive px-1 text-[0.6rem] leading-4 font-bold text-white"
+            className="absolute -top-0.5 -right-0.5 grid min-w-4.5 place-items-center rounded-full bg-destructive px-1 text-[0.6rem] leading-4 font-bold text-destructive-foreground"
           >
             {unreadBadgeLabel(unreadCount)}
           </span>

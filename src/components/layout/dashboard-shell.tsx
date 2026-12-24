@@ -8,6 +8,7 @@ import { BrandMark } from '@/components/brand-mark';
 import { AccountMenu } from '@/components/layout/account-menu';
 import { NotificationBell } from '@/components/layout/notification-bell';
 import { FadeIn } from '@/components/motion/fade-in';
+import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -267,6 +268,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </div>
 
             <NotificationBell enabled={Boolean(user)} role={user?.role} />
+            <ThemeToggle />
             <AccountMenu />
           </header>
 

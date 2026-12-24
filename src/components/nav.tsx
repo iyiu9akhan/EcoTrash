@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Menu } from 'lucide-react';
 import { BrandMark } from '@/components/brand-mark';
 import { AccountMenu } from '@/components/layout/account-menu';
+import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -49,7 +50,7 @@ export function Nav() {
           <BrandMark />
         </Link>
 
-        <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
           {PUBLIC_LINKS.map((link) => (
             <Button
               key={link.href}
@@ -68,11 +69,12 @@ export function Nav() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
+          <ThemeToggle />
           <AccountMenu />
           <Button
             variant="ghost"
             size="icon"
-            className="md:hidden"
+            className="lg:hidden"
             aria-expanded={isOpen}
             aria-controls="public-mobile-nav"
             aria-haspopup="dialog"

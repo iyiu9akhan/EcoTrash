@@ -43,6 +43,9 @@
   --border: #ddd5c3;
   --input: #d8d0bd;
   --ring: #3c7a56;
+  /* Modal/sheet scrim. Kept as a token so dark mode can darken instead of
+     lighten the page behind the dialog. */
+  --overlay: rgba(29, 42, 33, 0.35);
 
   --chart-1: #2f6b4a;
   --chart-2: #7fa86a;
@@ -97,9 +100,10 @@
   --warning: #e6b45b;
   --warning-foreground: #2f2105;
 
-  --border: #334135;
-  --input: #3b4a3d;
+  --border: #3b4b3e;
+  --input: #46563f;
   --ring: #9cc47f;
+  --overlay: rgba(0, 0, 0, 0.6);
 
   --chart-1: #9cc47f;
   --chart-2: #7fa86a;
@@ -141,6 +145,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-overlay: var(--overlay);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);

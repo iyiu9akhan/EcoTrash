@@ -56,7 +56,7 @@ export function AccountMenu() {
 
   if (isPending) {
     return (
-      <div role="status" className="h-9 w-24 animate-pulse rounded-lg bg-muted motion-reduce:animate-none">
+      <div role="status" className="hidden h-9 w-24 animate-pulse rounded-lg bg-muted motion-reduce:animate-none sm:block">
         <span className="sr-only">Loading account…</span>
       </div>
     );

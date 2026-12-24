@@ -174,16 +174,16 @@ export function HomeView() {
 
   return (
     <div className="pb-6">
-      <section className="grid min-w-0 items-center gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12">
+      <section className="grid min-w-0 items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-10 xl:gap-14">
         <div className="min-w-0">
           <Badge variant="secondary" className="mb-5 gap-1.5 px-3 py-1">
             <Recycle className="size-3.5" aria-hidden="true" />
             Dhaka pilot · Circular by design
           </Badge>
-          <h1 className="max-w-3xl text-display text-balance text-foreground">
+          <h1 className="max-w-[15ch] text-balance text-4xl font-bold leading-[1.08] tracking-tight text-foreground sm:max-w-[16ch] sm:text-5xl lg:text-6xl">
             Waste becomes worth.
           </h1>
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+          <p className="mt-5 max-w-[52ch] text-base leading-relaxed text-muted-foreground sm:text-lg">
             EcoTrash connects households, collection operators and recycling centers across
             Bangladesh. Request a pickup, track the materials and see the value come back in BDT.
           </p>
