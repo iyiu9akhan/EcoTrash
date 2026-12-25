@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="Illustration of waste collection and recycling">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9efe2"/>
+      <stop offset="1" stop-color="#f2f7ee"/>
+    </linearGradient>
+    <linearGradient id="plant" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2e7d5b"/>
+      <stop offset="1" stop-color="#1e5c42"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <circle cx="1360" cy="150" r="90" fill="#f6c453" opacity="0.85"/>
+  <ellipse cx="320" cy="140" rx="220" ry="48" fill="#ffffff" opacity="0.75"/>
+  <ellipse cx="560" cy="110" rx="160" ry="36" fill="#ffffff" opacity="0.6"/>
+  <ellipse cx="1050" cy="180" rx="240" ry="44" fill="#ffffff" opacity="0.55"/>
+
+  <!-- recycling plant -->
+  <g>
+    <rect x="180" y="350" width="640" height="340" rx="18" fill="url(#plant)"/>
+    <rect x="160" y="310" width="680" height="56" rx="14" fill="#17452f"/>
+    <rect x="230" y="420" width="120" height="90" rx="10" fill="#cfe8d8"/>
+    <rect x="390" y="420" width="120" height="90" rx="10" fill="#cfe8d8"/>
+    <rect x="550" y="420" width="120" height="90" rx="10" fill="#cfe8d8"/>
+    <rect x="700" y="420" width="70" height="270" rx="10" fill="#17452f"/>
+    <text x="480" y="400" text-anchor="middle" font-family="Arial, sans-serif" font-size="72" fill="#ffffff">&#9851;</text>
+    <text x="480" y="610" text-anchor="middle" font-family="Arial, sans-serif" font-size="34" font-weight="bold" fill="#ffffff">RECYCLING</text>
+  </g>
+
+  <!-- sorted material bales -->
+  <g>
+    <rect x="880" y="600" width="150" height="90" rx="10" fill="#e8b64c"/>
+    <path d="M880 630h150M880 660h150" stroke="#b8892e" stroke-width="8"/>
+    <rect x="1050" y="600" width="150" height="90" rx="10" fill="#9db8a4"/>
+    <path d="M1050 630h150M1050 660h150" stroke="#6f8a77" stroke-width="8"/>
+    <rect x="955" y="505" width="150" height="85" rx="10" fill="#c97b4a"/>
+    <path d="M955 533h150M955 562h150" stroke="#9c5a30" stroke-width="8"/>
+  </g>
+
+  <!-- collection truck -->
+  <g>
+    <rect x="1240" y="470" width="300" height="170" rx="18" fill="#2e7d5b"/>
+    <path d="M1540 510h60l-18 130h-42z" fill="#17452f"/>
+    <rect x="1268" y="498" width="150" height="60" rx="10" fill="#eaf5ec"/>
+    <text x="1343" y="545" text-anchor="middle" font-family="Arial, sans-serif" font-size="44" fill="#2e7d5b">&#9851;</text>
+    <circle cx="1330" cy="665" r="34" fill="#26332c"/>
+    <circle cx="1330" cy="665" r="15" fill="#aebfb2"/>
+    <circle cx="1500" cy="665" r="34" fill="#26332c"/>
+    <circle cx="1500" cy="665" r="15" fill="#aebfb2"/>
+  </g>
+
+  <!-- color-coded sorting bins with a worker -->
+  <g font-family="Arial, sans-serif" font-weight="bold" font-size="26" text-anchor="middle">
+    <rect x="120" y="720" width="120" height="120" rx="14" fill="#3a86c8"/>
+    <rect x="104" y="700" width="152" height="26" rx="12" fill="#2c6aa0"/>
+    <text x="180" y="795" fill="#ffffff">PLASTIC</text>
+    <rect x="270" y="720" width="120" height="120" rx="14" fill="#e8b64c"/>
+    <rect x="254" y="700" width="152" height="26" rx="12" fill="#bd942f"/>
+    <text x="330" y="795" fill="#43360b">PAPER</text>
+    <rect x="420" y="720" width="120" height="120" rx="14" fill="#57a773"/>
+    <rect x="404" y="700" width="152" height="26" rx="12" fill="#407f57"/>
+    <text x="480" y="795" fill="#ffffff">GLASS</text>
+  </g>
+  <g>
+    <circle cx="640" cy="665" r="26" fill="#f2c29b"/>
+    <path d="M614 650a26 26 0 0 1 52 0z" fill="#f6c453"/>
+    <rect x="616" y="690" width="48" height="84" rx="16" fill="#e8833a"/>
+    <path d="M620 760v70M660 760v70" stroke="#33404a" stroke-width="18" stroke-linecap="round"/>
+    <path d="M618 716l-52 34M662 716l48 22" stroke="#e8833a" stroke-width="16" stroke-linecap="round"/>
+  </g>
+
+  <rect y="840" width="1600" height="60" fill="#17452f"/>
+  <rect y="828" width="1600" height="14" fill="#2e7d5b"/>
+</svg>

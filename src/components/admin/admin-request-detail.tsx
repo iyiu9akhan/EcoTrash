@@ -37,6 +37,7 @@ import {
   deleteAdminRequest,
   getAdminCollectionRequest,
   listOperators,
+  operatorDisplayLabel,
   reassignAdminRequest,
   rejectAdminRequest,
   revokeWeightOverride,
@@ -378,9 +379,10 @@ export function AdminRequestDetail({ requestId }: { requestId: string }) {
                   </span>
                   <div>
                     <p className="text-sm font-medium">
-                      Operator #{request.operator.id.slice(-6).toUpperCase()}
+                      {operatorDisplayLabel(request.operator)}
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
+                      {request.operator.email ?? 'No email on file'} ·{' '}
                       {request.operator.phone ?? 'No phone on file'} ·{' '}
                       {request.operator.isActive ? 'Active' : 'Inactive'}
                     </p>
@@ -505,7 +507,8 @@ export function AdminRequestDetail({ requestId }: { requestId: string }) {
               <option value="">Select an operator</option>
               {operators.map((operator) => (
                 <option key={operator.id} value={operator.id}>
-                  {operator.phone ?? `Operator #${operator.id.slice(-6).toUpperCase()}`}
+                  {operatorDisplayLabel(operator)}
+                  {operator.name && operator.email ? ` · ${operator.email}` : ''}
                 </option>
               ))}
             </Select>

@@ -47,6 +47,9 @@ export interface ApiUser {
   id: string;
   authUserId: string;
   role: Role;
+  /** Better Auth identity, present on admin operator responses. */
+  name?: string | null;
+  email?: string | null;
   phone: string | null;
   serviceAreaId: string | null;
   recyclingCenterId: string | null;

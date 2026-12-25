@@ -26,6 +26,8 @@ export interface AdminRequestCustomer {
 
 export interface AdminRequestOperator {
   id: string;
+  name?: string | null;
+  email?: string | null;
   phone: string | null;
   serviceAreaId: string | null;
   recyclingCenterId: string | null;
@@ -211,6 +213,21 @@ export function revokeWeightOverride(
 
 // ----------------------------------------------------------------- operators
 
+/** Display label for an operator from its Better Auth identity, with fallbacks. */
+export function operatorDisplayLabel(operator: {
+  id: string;
+  name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+}): string {
+  return (
+    operator.name ??
+    operator.email ??
+    operator.phone ??
+    `Operator #${operator.id.slice(-6).toUpperCase()}`
+  );
+}
+
 export function listOperators(
   params: Omit<ListParams, 'q'> & {
     q?: string;
@@ -273,6 +290,7 @@ export function createOperatorAccount(input: CreateOperatorInput): Promise<{ use
 }
 
 export interface UpdateOperatorInput {
+  name?: string;
   phone?: string | null;
   serviceAreaId?: string | null;
   recyclingCenterId?: string | null;
@@ -367,7 +385,7 @@ export function deleteCategory(categoryId: string): Promise<void> {
 export interface ServiceAreaInput {
   name: string;
   code: string;
-  city?: string;
+  city: string;
   description?: string;
   isActive?: boolean;
 }

@@ -128,13 +128,17 @@ export function AdminServiceAreas() {
       toast.error('Name and code are required.');
       return;
     }
+    if (!form.city.trim()) {
+      toast.error('City / District is required.');
+      return;
+    }
 
     setIsSaving(true);
     try {
       const payload = {
         name: form.name.trim(),
         code: form.code.trim(),
-        ...(form.city.trim() ? { city: form.city.trim() } : {}),
+        city: form.city.trim(),
         description: form.description.trim(),
         isActive: form.isActive,
       };
@@ -520,6 +524,7 @@ export function AdminServiceAreas() {
                   </label>
                   <Input
                     id="area-city"
+                    required
                     value={form.city}
                     maxLength={120}
                     placeholder="Dhaka"

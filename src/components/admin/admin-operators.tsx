@@ -41,6 +41,7 @@ import {
   deactivateOperator,
   getOperator,
   listOperators,
+  operatorDisplayLabel,
   listRecyclingCenters,
   listServiceAreas,
   updateOperator,
@@ -71,7 +72,7 @@ const EMPTY_FORM: OperatorFormValues = {
 };
 
 function operatorLabel(operator: ApiUser): string {
-  return operator.phone ?? `Operator #${operator.id.slice(-6).toUpperCase()}`;
+  return operatorDisplayLabel(operator);
 }
 
 export function AdminOperators() {
@@ -161,7 +162,7 @@ export function AdminOperators() {
   function openEdit(operator: ApiUser): void {
     setSelected(operator);
     form.reset({
-      name: '',
+      name: operator.name ?? '',
       email: '',
       password: '',
       phone: operator.phone ?? '',
@@ -188,6 +189,7 @@ export function AdminOperators() {
         toast.success('Operator account created');
       } else if (mode === 'edit' && selected) {
         await updateOperator(selected.id, {
+          ...(values.name.trim() ? { name: values.name.trim() } : {}),
           phone: phone ? phone : null,
           serviceAreaId: values.serviceAreaId ? values.serviceAreaId : null,
           recyclingCenterId: values.recyclingCenterId ? values.recyclingCenterId : null,
@@ -294,7 +296,7 @@ export function AdminOperators() {
             setDraftQuery(value);
             setPage(1);
           }}
-          placeholder="Search by phone or auth user id"
+          placeholder="Search by name, email, phone or auth user id"
           ariaLabel="Search operators"
         />
         <ListFilters>
@@ -402,11 +404,13 @@ export function AdminOperators() {
                   <TableRow key={operator.id}>
                     <TableCell>
                       <p className="font-medium">{operatorLabel(operator)}</p>
+                      {operator.email ? (
+                        <p className="max-w-56 truncate text-xs text-muted-foreground" title={operator.email}>
+                          {operator.email}
+                        </p>
+                      ) : null}
                       <p className="text-xs text-muted-foreground">
-                        Auth user
-                      </p>
-                      <p className="max-w-56 truncate text-xs text-muted-foreground" title={operator.authUserId}>
-                        {operator.authUserId}
+                        {operator.phone ?? 'No phone on file'}
                       </p>
                     </TableCell>
                     <TableCell className="text-muted-foreground">
@@ -435,7 +439,7 @@ export function AdminOperators() {
                           </DropdownMenuItem>
                           <DropdownMenuItem onSelect={() => openEdit(operator)}>
                             <Pencil aria-hidden="true" />
-                            Edit assignments
+                            Edit operator
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           {operator.isActive ? (
@@ -475,8 +479,8 @@ export function AdminOperators() {
                 key={operator.id}
                 title={operatorLabel(operator)}
                 subtitle={
-                  <span className="block truncate font-mono" title={operator.authUserId}>
-                    Auth user · {operator.authUserId}
+                  <span className="block truncate" title={operator.email ?? undefined}>
+                    {operator.email ?? operator.phone ?? 'No contact on file'}
                   </span>
                 }
                 badge={<ActiveBadge isActive={operator.isActive} />}
@@ -580,12 +584,12 @@ export function AdminOperators() {
           {mode === 'view' && selected ? (
             <div className="grid gap-4">
               <dl className="grid gap-3 sm:grid-cols-2">
-                <DetailField label="Operator">{operatorLabel(selected)}</DetailField>
+                <DetailField label="Full name">{selected.name ?? 'Not set'}</DetailField>
                 <DetailField label="State">
                   <ActiveBadge isActive={selected.isActive} />
                 </DetailField>
+                <DetailField label="Email">{selected.email ?? 'Not set'}</DetailField>
                 <DetailField label="Phone">{selected.phone ?? 'Not set'}</DetailField>
-                <DetailField label="Auth user id">{selected.authUserId}</DetailField>
                 <DetailField label="Service area">
                   {areaName(selected.serviceAreaId)}
                 </DetailField>
@@ -647,29 +651,29 @@ export function AdminOperators() {
                 </Button>
                 <Button type="button" onClick={() => openEdit(selected)}>
                   <Pencil aria-hidden="true" />
-                  Edit assignments
+                  Edit operator
                 </Button>
               </DialogFooter>
             </div>
           ) : (
             <>
               <div className="grid gap-4">
+                <div className="grid gap-2">
+                  <label htmlFor="operator-name" className="text-sm font-medium">
+                    Full name
+                  </label>
+                  <Input
+                    id="operator-name"
+                    maxLength={120}
+                    aria-invalid={formErrors.name ? true : undefined}
+                    {...form.register('name')}
+                  />
+                  {formErrors.name ? (
+                    <p className="text-xs text-destructive">{formErrors.name.message}</p>
+                  ) : null}
+                </div>
                 {mode === 'create' ? (
                   <>
-                    <div className="grid gap-2">
-                      <label htmlFor="operator-name" className="text-sm font-medium">
-                        Full name
-                      </label>
-                      <Input
-                        id="operator-name"
-                        maxLength={120}
-                        aria-invalid={formErrors.name ? true : undefined}
-                        {...form.register('name')}
-                      />
-                      {formErrors.name ? (
-                        <p className="text-xs text-destructive">{formErrors.name.message}</p>
-                      ) : null}
-                    </div>
                     <div className="grid gap-2">
                       <label htmlFor="operator-email" className="text-sm font-medium">
                         Email

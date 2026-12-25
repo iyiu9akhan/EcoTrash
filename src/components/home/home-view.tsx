@@ -140,6 +140,9 @@ function CoverageCard({ areas }: { areas: CatalogResource<ApiServiceArea[]> }) {
   );
 }
 
+/** Fixed local hero banner: always a waste-management visual, even with no categories. */
+const HERO_IMAGE_SRC = '/images/hero-waste-management.svg';
+
 const PICKUP_REQUEST_ROUTE = '/dashboard/request-pickup';
 const UNAUTHENTICATED_PICKUP_HREF = `/sign-in?next=${encodeURIComponent(PICKUP_REQUEST_ROUTE)}`;
 
@@ -215,8 +218,8 @@ export function HomeView() {
 
         <div className="grid min-w-0 gap-4">
           <CategoryImage
-            src={categories.data?.find((category) => category.image)?.image ?? null}
-            alt="Recyclable waste collected by EcoTrash"
+            src={HERO_IMAGE_SRC}
+            alt="Waste collection truck, sorting bins and a recycling plant"
             className="aspect-[16/9] w-full rounded-3xl"
             sizes="(min-width: 1024px) 40vw, 100vw"
           />

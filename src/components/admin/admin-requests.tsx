@@ -19,7 +19,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { listAdminCollectionRequests, listOperators, listServiceAreas } from '@/lib/admin';
+import {
+  listAdminCollectionRequests,
+  listOperators,
+  listServiceAreas,
+  operatorDisplayLabel,
+} from '@/lib/admin';
 import { formatBdt, formatDhakaDate } from '@/lib/format';
 import {
   PAYMENT_STATUSES,
@@ -179,7 +184,7 @@ export function AdminRequests() {
             <option value="">All operators</option>
             {operators.map((operator) => (
               <option key={operator.id} value={operator.id}>
-                {operator.phone ?? `#${operator.id.slice(-6).toUpperCase()}`}
+                {operatorDisplayLabel(operator)}
               </option>
             ))}
           </Select>
@@ -267,9 +272,7 @@ export function AdminRequests() {
                       {pickup.preferredDate ? formatDhakaDate(pickup.preferredDate) : 'Not set'}
                     </TableCell>
                     <TableCell className="hidden whitespace-nowrap text-muted-foreground xl:table-cell">
-                      {pickup.operator
-                        ? (pickup.operator.phone ?? `#${pickup.operator.id.slice(-6).toUpperCase()}`)
-                        : 'Unassigned'}
+                      {pickup.operator ? operatorDisplayLabel(pickup.operator) : 'Unassigned'}
                     </TableCell>
                     <TableCell className="hidden whitespace-nowrap text-muted-foreground lg:table-cell">
                       {formatDhakaDate(pickup.createdAt)}
@@ -306,9 +309,7 @@ export function AdminRequests() {
                       {pickup.preferredDate ? formatDhakaDate(pickup.preferredDate) : 'Not set'}
                     </MobileRecordField>
                     <MobileRecordField label="Operator">
-                      {pickup.operator
-                        ? (pickup.operator.phone ?? `#${pickup.operator.id.slice(-6).toUpperCase()}`)
-                        : 'Unassigned'}
+                      {pickup.operator ? operatorDisplayLabel(pickup.operator) : 'Unassigned'}
                     </MobileRecordField>
                     <MobileRecordField label="Submitted" className="col-span-2">
                       {formatDhakaDate(pickup.createdAt)}
