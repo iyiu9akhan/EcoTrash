@@ -1,6 +1,8 @@
+'use client';
+
 import Link from 'next/link';
 import { Leaf, Mail, MapPin, Phone } from 'lucide-react';
-import { getActiveCategories } from '@/lib/catalog';
+import { useActiveCategories } from '@/lib/use-catalog';
 
 const EXPLORE_LINKS = [
   { href: '/', label: 'Home' },
@@ -21,10 +23,11 @@ const SOCIAL_LINKS = [
   { href: 'https://x.com', label: 'X' },
 ] as const;
 
-export async function SiteFooter() {
+export function SiteFooter() {
   // Category links are read live from the catalogue API; a catalogue outage
   // must never break the footer, so failures fall back to no links.
-  const categories = await getActiveCategories().catch(() => []);
+  const { data } = useActiveCategories();
+  const categories = data ?? [];
   return (
     <footer className="mt-10 border-t border-border/70 bg-card/50">
       <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.4fr_0.7fr_0.7fr_0.8fr_1fr] lg:px-8">
