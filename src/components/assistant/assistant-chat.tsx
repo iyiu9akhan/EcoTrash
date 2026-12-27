@@ -191,6 +191,8 @@ export function AssistantChat() {
 
     const controller = new AbortController();
     requestRef.current = controller;
+    // Never spin forever if the server never settles: abort after 35s.
+    const timeoutTimer = window.setTimeout(() => controller.abort(), 35_000);
 
     const userMessage: ChatMessage = {
       id: nextIdRef.current++,
@@ -229,6 +231,7 @@ export function AssistantChat() {
         setCooldownSeconds(info.retryAfterSeconds);
       }
     } finally {
+      window.clearTimeout(timeoutTimer);
       if (requestRef.current === controller) {
         requestRef.current = null;
       }
